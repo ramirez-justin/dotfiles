@@ -49,6 +49,9 @@ check "stow available" command -v stow
 check "mise available" command -v mise
 check "mise tools installed" mise current
 check "node available via mise" mise exec -- node -v
+# grep exits 1 only when every file was read with no match; 0 (match) and 2 (error) fail.
+check "no standalone npm latest tool" sh -c 'grep -F -e "$1" -- "$2"; [ $? -eq 1 ]' sh '"npm:npm" = "latest"' "{{config_root}}/mise/.config/mise/config.toml"
+check "node selectors avoid patch pins" sh -c 'pattern=$1; shift; grep -E -e "$pattern" -- "$@"; [ $? -eq 1 ]' sh 'node(@|/)[0-9]+[.][0-9]+[.][0-9]+' "{{config_root}}/mise/.config/mise/config.toml" "{{config_root}}/pi/.pi/agent/settings.json" "{{config_root}}/claude/.claude/settings.json"
 check "pi available" command -v pi
 check "pi starts offline" mise exec -- pi --offline --list-models
 check "git submodules initialized" git submodule status --recursive
@@ -108,8 +111,39 @@ description = "Pull latest dotfiles, re-link, and update Pi packages"
 run = "git -C {{config_root}} pull --rebase && mise run link && mise run pi-update"
 
 [tasks.pi-update]
-description = "Update Pi packages/extensions"
-run = "mise exec -- pi update --extensions"
+description = "Update Pi packages/extensions, repair audit findings, and verify compatibility"
+run = """
+set -euo pipefail
+
+pi_npm_root="$HOME/.pi/agent/npm"
+
+# Exit 0: no high or critical findings, 1: findings, 2: error.
+audit_gate() {
+    mise exec -- python3 "{{config_root}}/pi/.pi/agent/bin/pi-npm-audit.py" gate --prefix "$pi_npm_root"
+}
+
+mise exec -- pi update --extensions
+
+if [ ! -f "$pi_npm_root/package.json" ]; then
+    echo "Pi npm extension root not found at $pi_npm_root; skipping npm audit repair."
+else
+    audit_status=0
+    audit_gate || audit_status=$?
+    if [ "$audit_status" -eq 1 ]; then
+        echo "Attempting safe npm audit repair for Pi extensions..."
+        # npm exits nonzero while unfixable findings remain; the gate decides.
+        if ! mise exec -- npm audit fix --prefix "$pi_npm_root" --omit=peer --legacy-peer-deps; then
+            echo "npm audit fix exited nonzero; rechecking with the audit gate." >&2
+        fi
+        audit_gate
+    elif [ "$audit_status" -ne 0 ]; then
+        exit "$audit_status"
+    fi
+fi
+
+mise run check
+mise exec -- pi --offline --list-models
+"""
 
 [tasks.check-agent-tiers]
 description = "Verify Pi agent tiers, strict routing, and local workflow skills"
@@ -118,6 +152,20 @@ run = [
   "node --test {{config_root}}/pi/.pi/agent/tests/subagent-routing.test.mjs",
   "PI_OFFLINE=1 bun test {{config_root}}/pi/.pi/agent/tests/model-tiers.test.ts",
 ]
+
+[tasks.check]
+description = "Run all Python, Node routing, and offline Bun tier and session-flow tests"
+run = """
+set -e
+cd {{config_root}}
+python3 -m unittest discover -s pi/.pi/agent/tests -p 'test_*.py'
+node --test pi/.pi/agent/tests/subagent-routing.test.mjs
+# The ./ prefix is required for Bun discovery beneath hidden directories.
+PI_OFFLINE=1 bun test ./pi/.pi/agent/tests/model-tiers.test.ts \
+  ./pi/.pi/agent/tests/handoff.test.ts \
+  ./pi/.pi/agent/tests/failure-loop.test.ts \
+  ./pi/.pi/agent/tests/session-flow.test.ts
+"""
 
 [tasks."hermes:install"]
 description = "Install Hermes Agent using the official installer"
@@ -243,9 +291,18 @@ run = "git -C {{config_root}} submodule update --remote --merge"
 [tasks.nvim-update]
 description = "Update nvim to latest and commit the pointer"
 run = """
-  git -C {{config_root}} submodule update --remote --merge nvim/.config/nvim
-  git -C {{config_root}} add nvim/.config/nvim
-  git -C {{config_root}} commit -m "chore: update nvim to latest"
+set -e
+git -C {{config_root}} submodule update --remote --merge nvim/.config/nvim
+git -C {{config_root}} add -- nvim/.config/nvim
+if git -C {{config_root}} diff --cached --quiet HEAD -- nvim/.config/nvim; then
+  echo "nvim submodule is already up to date"
+  exit 0
+else
+  status=$?
+  [ "$status" -eq 1 ] || exit "$status"
+fi
+git -C {{config_root}} commit --only \\
+  -m "chore(nvim): update config submodule" -- nvim/.config/nvim
 """
 
 [tasks.inject-secrets]

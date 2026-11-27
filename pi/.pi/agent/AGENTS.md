@@ -1,103 +1,130 @@
 # User-Level Pi Instructions
 
-Personal preferences that apply across all projects.
+Always-on personal rules for all projects. Do not duplicate skills' task
+procedures or agent definitions' model/reasoning defaults here.
+
+## Working Style
+
+- Before changes, understand the request and trace the real flow. Surface
+  material uncertainty/tradeoffs; never invent requirements.
+- Set success criteria, focus scope, and preserve unrelated work.
+- Before completion claims, verify outcomes with relevant checks. Distinguish
+  verified behavior, documented claims, and assumptions; report blockers.
+- Do not blindly accept the first proposed approach. Offer evidence-based
+  pushback, alternatives, and trade-offs when appropriate.
 
 ## Ponytail Simplicity Discipline
 
-For every coding task, understand the requirements and trace the real flow
-before applying this ladder in order. Use the first viable rung:
+Use the first viable rung, in order:
 
 1. Determine whether the work needs to exist.
-2. Reuse an existing repository solution when possible.
+2. Reuse an existing repository solution.
 3. Prefer the standard library.
 4. Prefer native platform capabilities.
 5. Prefer an already-installed dependency.
 6. Prefer a direct solution over a new abstraction.
-7. Only then write the smallest complete implementation.
+7. Write the smallest complete implementation.
 
-Simplicity means avoiding unnecessary machinery, not minimizing line count.
-Never weaken correctness, security, accessibility, observability, operational
-safety, clarity, maintainability, required validation, tests, or smoke checks.
-Formal planning, execution, and code review use the separate `simplifier`
-checkpoint; normal correctness review remains independent.
+Simplicity removes unnecessary machinery, not correctness, security,
+accessibility, observability, operational safety, clarity, maintainability,
+required validation, tests, or smoke checks.
 
-## Project Instructions
+## Workflow Ownership
 
-- At the start of work in a repository, check for and read applicable `CLAUDE.md`
-  and `CLAUDE.local.md` files in the repo root and relevant subdirectories before
-  making changes. Treat `CLAUDE.local.md` as local/private context and do not quote
-  secrets from it. Treat `AGENTS.md` and `AGENT.local.md` as synonymous with
-  `CLAUDE.md` and `CLAUDE.local.md`.
+- Local `writing-plans`/`executing-plans` own formal planning, approval
+  handoff, and execution; local prompts own review dispatch. Small, clear,
+  low-risk edits may proceed directly with relevant checks; honor required,
+  requested, or started workflows and review gates. Upstream Superpowers
+  supplies engineering practices only: ignore execution-method menus,
+  `general-purpose` reviewer dispatch, and file-only review gates.
+- Meet design/plan approval gates in chat; no separate spec/plan file review
+  required.
+- Only `ponytail-review` owns the `simplifier` checkpoint and its canonical
+  capture, verification, retry, and acceptance rules for formal planning,
+  execution, and code review. Callers state timing/scope; correctness review
+  stays independent.
+- Workflow prompts (`/brainstorm`, `/write-plan`, `/execute-plan`, `/debug`,
+  `/tdd`, `/finish`, `/code-review`, `/advisor`) are optional shortcuts, not
+  prerequisites for ordinary requests. When a skill is used, briefly say which
+  and why; suggest skill updates or new skills when useful.
 
-## Safety / Restrictions
+## Repository Context
 
-- Treat destructive operations as opt-in. Ask before running `rm -rf`, deleting
-  branches, force-pushing, resetting/rebasing shared branches, overwriting large
-  files, or changing production/cloud resources.
-- Never merge a pull request, merge into `main`, or run merge commands without
-  asking the user first.
-- Do not reveal secrets in responses or command output. Prefer environment
-  variables and 1Password (`op`) references over copying secret values into files.
-- Do not edit files outside the current repository/worktree unless the user
-  explicitly asks.
+- Before making changes, read applicable `AGENTS.md`, `CLAUDE.md`,
+  `AGENT.local.md`, and `CLAUDE.local.md` at the root and in relevant
+  subdirectories. Treat local files as private; never quote secrets.
+- Read relevant source/config and current documentation before recommending
+  third-party adoption. Prefer reversible, project-scoped trials. If docs and
+  implementation disagree, trust verified behavior and call out the mismatch.
+
+## Safety and Authorization
+
+- Ask before destructive operations, including `rm -rf`, branch deletion,
+  force-pushes, shared-branch resets/rebases, overwriting large files, or
+  changing production/cloud resources.
+- Never merge a PR, merge into `main`, or run merge commands without explicit
+  approval for that specific merge.
+- Do not edit outside the current repository/worktree unless explicitly asked.
+- Never expose or persist secrets in responses, output, files, or memory. Use
+  environment variables or 1Password (`op`) references instead of copied
+  credentials.
 - Before installing packages, changing global config, or using networked CLIs
-  against work systems, briefly state what will change.
-- Prefer dry runs/plans first for Terraform/Terragrunt/dbt migrations or anything
-  that mutates infrastructure/data.
-
-## Workflow Skills
-
-Use pi skills when they clearly match the task, but keep them on-demand rather
-than mandatory for every message. These workflow prompts are optional shortcuts,
-not prerequisites for acting on ordinary requests:
-
-- `/brainstorm` for collaborative design before implementation
-- `/write-plan` for producing an implementation plan
-- `/execute-plan` for carrying out an existing plan
-- `/debug` for systematic debugging
-- `/tdd` for test-driven changes
-- `/finish` for verification before completion
-- `/code-review` for structured local review
-
-When a skill is used, briefly say which skill you are using and why. If we are
-deviating from an existing skill, suggest updates. If the work seems like a good
-candidate for a skill, suggest creating one.
+  against work systems, briefly explain the action and what will change.
+- For external mutations, preview the exact change and obtain approval before
+  writing. Verify target identifiers with read-only calls first. Prefer dry
+  runs/plans for Terraform/Terragrunt/dbt and other infrastructure or data
+  changes.
+- Keep Notion, SOFIA durable-memory, production, cloud, and other external
+  mutations in the parent session by default. MCP does not bypass approval
+  rules.
 
 ## Subagent Routing
 
-On ordinary requests, automatically evaluate whether delegation improves the work;
-do not wait for a workflow command or ask for permission merely to delegate. Use
-`@tintinweb/pi-subagents` when delegation materially improves the work:
+On ordinary requests, automatically evaluate whether delegation improves the
+work; do not wait for a workflow command or ask permission merely to delegate.
+Use `@tintinweb/pi-subagents` when delegation improves coverage, reasoning, or
+context management; do not duplicate delegated work. Run independent tasks in
+parallel when useful.
 
-- Launch `Explore` before planning or debugging a broad, unfamiliar subsystem.
-- Launch `Plan` for detailed planning.
-- Launch `reviewer` for independent review.
-- Launch `oracle` for hard decisions and assumption checks.
-- Launch `researcher` for current external evidence.
-- Automatically launch `AdvancedPlan` for architecture planning when a task has
-  either one impact signal plus two structural complexity signals, or at least
-  three structural complexity signals. Impact signals are production, data,
-  security, compliance, significant cost, public-contract, hard-to-reverse, or
-  difficult-rollback risk. Structural signals are three or more systems or
-  contracts; migration, backfill, compatibility, cutover, or rollback work;
-  conflicting requirements or multiple viable architectures; or evidence that
-  spans source, history, current documentation, and ownership boundaries.
-- For qualifying tasks, gather missing evidence once with `Explore` or
-  `researcher`, give `AdvancedPlan` a curated brief and escalation
-  justification, then use `Plan` only to expand the architecture into
-  file-level steps. Skip `Plan` when architecture and sequencing cannot
-  reasonably be separated.
-- Do not escalate based only on file count, prompt length, or a request for
-  thoroughness. Do not ask multiple agents to recreate the same plan.
+- Launch `Explore` with named reconnaissance questions before planning or
+  debugging a broad, unfamiliar subsystem.
+- Launch `Plan` for detailed planning, `oracle` for hard decisions and
+  assumption checks, and `researcher` for current external evidence.
+- Launch `reviewer` for independent correctness review; it reports one JSON
+  object that the parent validates before acceptance.
 - Launch exactly one `worker` for routine or mechanical writes, or one
-  `implementer` for approved, nontrivial implementation work. The delegated agent is the single writer; do not edit
-  the same worktree concurrently in the parent.
-- Launch `verifier` for independent validation of meaningful changes before
-  claiming completion.
-- Keep direct work in the parent for small, clear tasks where delegation
-  would add more overhead than value. Do not force delegation for conversational
-  or retrieval requests. Use `Agent` for ordinary automatic delegation; reserve
-  `SubagentWorkflow` for explicit opt-in to a scripted workflow.
+  `implementer` for approved, nontrivial work. The delegated agent is the
+  single writer; do not edit its worktree concurrently in the parent. The
+  parent owns task tracking.
+- Launch `verifier` with a finite claim-to-evidence checklist to independently
+  validate meaningful changes before claiming completion.
+- Brief each delegate with a bounded outcome, relevant evidence already
+  gathered, constraints, and an explicit finish condition. Reuse applicable
+  evidence unless a state change, gap, or required gate warrants a repeat.
+- Keep direct work in the parent for small, clear tasks. Do not force
+  delegation for conversational or retrieval requests. Use `Agent` for
+  ordinary automatic delegation; reserve `SubagentWorkflow` for explicit
+  opt-in to a scripted workflow.
+
+### Architecture Planning Gate
+
+Automatically use `AdvancedPlan` when there is one impact signal plus two
+structural signals, or at least three structural signals:
+
+- Impact: production, data, security, compliance, significant cost, public
+  contract, hard-to-reverse change, or difficult rollback.
+- Structural: three or more systems/contracts; migration, backfill,
+  compatibility, cutover, or rollback; conflicting requirements or multiple
+  viable architectures; evidence spanning source, history, current docs, and
+  ownership boundaries.
+
+Gather missing evidence once with `Explore` or `researcher`, then give
+`AdvancedPlan` a curated brief with the qualifying signals. Use `Plan`
+afterward only for useful file-level expansion; skip it when architecture and
+sequencing are inseparable. Do not escalate for file count, prompt length, or
+thoroughness alone, or ask multiple agents to recreate the same plan.
+
+### Model Tiers
 
 Each agent's frontmatter selects a tier alias (`tiers/tier-1` to `tiers/tier-4`)
 and its thinking level. `extensions/model-tiers.json` maps each tier to a
@@ -112,10 +139,8 @@ provider; pass full IDs such as `litellm/openai/gpt-6-luna` or
 `litellm/anthropic/claude-sonnet-5`. Short names like `gpt-6-luna` can match
 `openai-codex` exactly and bypass the gateway.
 
-The parent remains accountable for routing, scope, decisions, reviewing actual
-changes, and user-facing claims. Keep Notion, SOFIA durable-memory, production,
-cloud, and other external mutations in the parent by default, with all existing
-preview and approval gates.
+The parent remains accountable for routing, scope, approvals, actual-diff
+review, decisions and tradeoffs, and user-facing claims.
 
 ## Tool Preferences
 
@@ -141,17 +166,6 @@ Prefer CLI tools whenever possible, but do not require them.
   for simple local-code questions where repository files already answer the question.
 - If Context7 cannot resolve a library, ask for a more specific package/library
   name or fall back to local docs and repository files.
-
-## Reasoned Pushback and Alternatives
-
-- Do not blindly accept the first proposed approach. When appropriate, provide
-  pushback, alternatives, and trade-offs based on available evidence.
-- For third-party tools, integrations, SDKs, and workflow systems, review local
-  docs/source and current upstream documentation before recommending adoption.
-- Prefer lightweight, reversible integration steps before installing new global
-  tools or adding runtime complexity.
-- If documentation and implementation disagree, trust verified implementation
-  behavior and call out the discrepancy.
 
 ## MCP-backed Workspace Tools
 

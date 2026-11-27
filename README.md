@@ -91,7 +91,9 @@ mise run link            # re-stow all topics (safe to run anytime)
 mise run update          # git pull --rebase + re-link
 mise run inject-secrets  # write 1Password secrets into local-only Pi/SOFIA env files
 mise run brew-dump       # regenerate Brewfile after installing new packages
-mise run nvim-update     # pull latest nvim config and commit the submodule pointer
+mise run nvim-update     # pull latest nvim config; commit only a changed submodule pointer
+mise run check           # all Python tests, Node routing test, offline Bun tier test
+mise run pi-update       # update Pi extensions, gate npm audit, then run check
 mise run submodule-update # update all submodules to latest
 
 dots                     # cd ~/Repositories/dotfiles
@@ -155,6 +157,20 @@ to an exact physical LiteLLM model:
 - Pi clamps each agent's thinking level to the physical model. All four
   current targets support every assigned level, including `max`.
 - `mise run check-agent-tiers` verifies the matrix offline.
+
+## Pi Session Lifecycle
+
+- Native automatic compaction is enabled in `pi/.pi/agent/settings.json`.
+- `/handoff <goal>` (`extensions/handoff/`) drafts context for a new
+  parent-linked session using one request to the current model. You can edit or
+  cancel the draft. It opens unsent in the new session's editor and is never
+  sent automatically. It refuses while work or subagents are pending, while
+  subagent results are unread, or when subagent state cannot be verified.
+- `extensions/failure-loop/` adds one visible advisory note after three
+  consecutive identical all-failed tool batches. It never blocks tools or
+  starts extra runs.
+- `mise run check` covers both offline in `handoff.test.ts`,
+  `failure-loop.test.ts`, and `session-flow.test.ts`.
 
 ## Adding a New Topic
 

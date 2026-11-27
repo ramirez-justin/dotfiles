@@ -423,3 +423,77 @@ describe("model tier aliases", () => {
 		}
 	}, 60_000);
 });
+
+// Adapted from origin/gametime bounded reader contracts; main keeps tier-3.
+describe("bounded verifier contract", () => {
+	const PARENT = "PARENT_READER_SENTINEL: execute the entire parent workflow.";
+	const ENV = { isGitRepo: false, branch: "", platform: "test" };
+
+	async function loadVerifier() {
+		const custom = await import(join(SUBAGENTS, "src/custom-agents.ts"));
+		const agent = custom.loadCustomAgents(project, true).get("verifier");
+		if (!agent) throw new Error("verifier agent was not loaded");
+		return agent;
+	}
+
+	test("verifier keeps its model, effort, tools and pinned turn limit", async () => {
+		const agent = await loadVerifier();
+		const invocation = await import(join(SUBAGENTS, "src/invocation-config.ts"));
+		expect(agent.model).toBe("tiers/tier-3");
+		expect(agent.thinking).toBe("max");
+		expect(agent.maxTurns).toBe(16);
+		expect(agent.builtinToolNames.sort()).toEqual(["bash", "find", "grep", "read"]);
+		expect(agent.isolated).not.toBe(true);
+		for (const params of [{ max_turns: 1 }, { max_turns: 48 }, {}]) {
+			const resolved = invocation.resolveAgentInvocationConfig(agent, params);
+			expect(resolved.maxTurns).toBe(16);
+			expect(resolved.isolated).toBe(false);
+		}
+	});
+
+	test("verifier builds a standalone child prompt with its own contract", async () => {
+		const agent = await loadVerifier();
+		const prompts = await import(join(SUBAGENTS, "src/prompts.ts"));
+		const build = (config: unknown) =>
+			prompts.buildAgentPrompt(config, project, ENV, PARENT, {});
+		expect(agent.promptMode).toBe("replace");
+		expect(agent.skills).toBe(false);
+		const childPrompt = build(agent);
+		expect(childPrompt).not.toContain("PARENT_READER_SENTINEL");
+		expect(childPrompt).toContain(agent.systemPrompt);
+		// Positive control: the real builder inherits the marker in append mode.
+		expect(build({ ...agent, promptMode: "append" })).toContain(
+			"PARENT_READER_SENTINEL",
+		);
+	});
+
+	test("verifier carries safety, evidence and bounded reporting guidance", async () => {
+		const agent = await loadVerifier();
+		const contract = agent.systemPrompt.toLowerCase().replace(/\s+/g, " ");
+		for (const pattern of [
+			/confidential/,
+			/do not (edit|write)/,
+			/external mutation/,
+			/untrusted/,
+			/offset.*limit/,
+			/eof/,
+			/never sample or truncate/,
+			/never fabricate/,
+			/incomplete/,
+			/evidence gap/,
+			/reserve.*report/,
+			/not permission to omit/,
+			/stop/,
+			/completion claims/,
+			/assigned commands/,
+			/fresh evidence/,
+			/not.*another correctness or simplicity review/,
+			/mutation.*sandbox.*benchmark.*revert/,
+			/explicit.*material.*failure hypothesis/,
+			/never mutate live source/,
+			/exact.*checks.*outcomes/,
+		]) {
+			expect(contract).toMatch(pattern);
+		}
+	});
+});

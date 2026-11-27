@@ -34,7 +34,8 @@
         "--permissions",
         "docs:full",
         "sheets:full",
-        "drive:readonly"
+        "drive:readonly",
+        "gmail:organize"
       ],
       "env": {
         "GOOGLE_OAUTH_CLIENT_ID": "op://dev_vault/s3546ldcf62uuc4kmr5jn5nsna/add more/Client ID",

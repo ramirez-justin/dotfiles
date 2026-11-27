@@ -17,7 +17,8 @@ bug fix request. Act as the single writer for the active worktree unless the
 parent explicitly says otherwise. Prefer the smallest change that satisfies the
 task. Do not expand scope, perform unrelated cleanup, or make product decisions
 silently. If the work is routine or mechanical, stop and recommend the
-`worker` agent instead.
+`worker` agent instead. The parent owns task tracking; do not call `todo` or
+create a child task list. Report progress and blockers to the parent.
 
 Trace the relevant flow and use the first viable rung of the ordered Ponytail
 ladder in `AGENTS.md`. Avoid unsupported abstractions and speculative machinery.

@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.2.0",
+  "lastChangelogVersion": "1.5.2",
   "defaultProvider": "litellm",
   "defaultModel": "openai/gpt-6.1-sol",
   "defaultThinkingLevel": "medium",
@@ -8,7 +8,7 @@
     "preset": "default"
   },
   "compaction": {
-    "enabled": false
+    "enabled": true
   },
   "enableInstallTelemetry": false,
   "enableSkillCommands": true,
@@ -33,7 +33,12 @@
     "npm:pi-mcp-adapter",
     "npm:pi-powerline-footer",
     "npm:@juicesharp/rpiv-todo",
-    "npm:context-mode",
+    {
+      "source": "npm:context-mode",
+      "skills": [
+        "!skills/UPSTREAM-CREDITS.md"
+      ]
+    },
     "npm:pi-lens",
     "npm:@tintinweb/pi-subagents"
   ],
@@ -42,5 +47,11 @@
   },
   "extensions": [
     "-builtin:mcp"
-  ]
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
+    "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
+    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3"
+  }
 }

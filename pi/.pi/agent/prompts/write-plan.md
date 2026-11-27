@@ -2,9 +2,6 @@
 description: Create a concrete plan with the local Pi writing-plans workflow
 argument-hint: "<task/context>"
 ---
-
-# Write Plan
-
 Use the local `writing-plans` skill to create an implementation plan. If the
 codebase or affected subsystem is broad or unfamiliar, launch `Explore` first.
 Use `Plan` for a separate detailed planning pass when useful.

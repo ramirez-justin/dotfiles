@@ -42,6 +42,14 @@ class AgentWorkflowContract(unittest.TestCase):
         self.assertIn("npm:@tintinweb/pi-subagents", sources)
         self.assertNotIn("npm:pi-claude-code-provider", sources)
         self.assertNotIn("npm:pi-intercom", sources)
+        context_mode = next(
+            entry
+            for entry in packages
+            if package_source(entry) == "npm:context-mode"
+        )
+        self.assertEqual(
+            context_mode, {"source": "npm:context-mode", "skills": ["!skills/UPSTREAM-CREDITS.md"]}
+        )
 
         superpowers = next(
             entry
@@ -155,6 +163,110 @@ class AgentWorkflowContract(unittest.TestCase):
             if name not in {"worker.md", "implementer.md"}:
                 self.assertTrue({"edit", "write"}.isdisjoint(tools), name)
 
+    def test_standalone_bounded_agent_contracts(self) -> None:
+        agent_dir = AGENT_ROOT / "agents"
+        for name, turns in (
+            ("simplifier.md", "24"),
+            ("verifier.md", "16"),
+            ("Explore.md", "12"),
+        ):
+            frontmatter = parse_frontmatter(agent_dir / name)
+            self.assertEqual(frontmatter.get("prompt_mode"), "replace", name)
+            self.assertEqual(frontmatter.get("skills"), "false", name)
+            self.assertEqual(frontmatter.get("max_turns"), turns, name)
+            body = (agent_dir / name).read_text()
+            self.assertIn("untrusted", body.lower(), name)
+            self.assertIn("EOF", body, name)
+
+        simplifier = (agent_dir / "simplifier.md").read_text()
+        for phrase in (
+            "Read the complete supplied artifact first",
+            "at most 8 supporting tool calls",
+            "final 4 of the configured 24 model turns",
+            "50 KB",
+            "state: completed",
+            "paths-sha256:",
+            "evidence-gaps:",
+        ):
+            self.assertIn(phrase, simplifier)
+        self.assertNotIn("ponytail-review", simplifier)
+
+        for name in ("worker.md", "implementer.md"):
+            self.assertIn("do not call `todo`", (agent_dir / name).read_text())
+
+    def test_reviewer_reports_portable_json(self) -> None:
+        reviewer = (AGENT_ROOT / "agents/reviewer.md").read_text()
+        self.assertIn("## Investigate", reviewer)
+        start = reviewer.index("```json") + len("```json")
+        example = json.loads(reviewer[start : reviewer.index("```", start)])
+        self.assertEqual(
+            list(example),
+            [
+                "state",
+                "verdict",
+                "snapshot",
+                "findings",
+                "pre_merge_checks",
+                "suggestions",
+                "coverage",
+                "checks",
+                "evidence_gaps",
+            ],
+        )
+        for field in (
+            "artifact_kind",
+            "artifact_sha256",
+            "base",
+            "head",
+            "paths_sha256",
+            "confidence",
+            "line_start",
+            "missing_evidence",
+        ):
+            self.assertIn(f"`{field}`", reviewer)
+
+    def test_ponytail_owns_capture_and_callers_delegate(self) -> None:
+        skill = (AGENT_ROOT / "skills/ponytail-review/SKILL.md").read_text()
+        self.assertTrue(
+            (AGENT_ROOT / "skills/ponytail-review/scripts/capture.py").is_file()
+        )
+        for phrase in (
+            "scripts/capture.py",
+            "capture-diff",
+            "capture-plan",
+            "verify --packet",
+            "run_in_background: false",
+            "isolated: true",
+            "Retry once",
+            "after collection",
+        ):
+            self.assertIn(phrase, skill)
+
+        callers = {
+            "writing-plans": AGENT_ROOT / "skills/writing-plans/SKILL.md",
+            "executing-plans": AGENT_ROOT / "skills/executing-plans/SKILL.md",
+            "code-review": AGENT_ROOT / "prompts/code-review.md",
+        }
+        for name, path in callers.items():
+            text = path.read_text()
+            self.assertIn("ponytail-review", text, name)
+            self.assertIn(
+                "capture-plan" if name == "writing-plans" else "capture-diff",
+                text,
+                name,
+            )
+            # Manual capture rules belong only to ponytail-review.
+            self.assertNotIn("newline-preserved", text, name)
+            for work_only in ("Linear", "Snowflake", "Cortex", "memory_read"):
+                self.assertNotIn(work_only, text, name)
+
+        executing = callers["executing-plans"].read_text()
+        self.assertIn("SOFIA", executing)
+        self.assertIn("verifier", executing)
+        review = callers["code-review"].read_text()
+        self.assertIn("same frozen snapshot", review)
+        self.assertIn("nine required fields", review)
+
     def test_litellm_provider_covers_routing(self) -> None:
         # If a pinned model is missing here, pi-subagents silently fuzzy-matches
         # it to another provider (e.g. openai-codex) instead of failing.
@@ -223,6 +335,11 @@ class AgentWorkflowContract(unittest.TestCase):
         self.assertIn("## Subagent Routing", instructions)
         self.assertRegex(instructions, re.compile(r"single.writer", re.IGNORECASE))
         self.assertIn("SOFIA Cloud", instructions)
+        self.assertIn("## Workflow Ownership", instructions)
+        self.assertIn("extensions/model-tiers.json", instructions)
+        self.assertIn("litellm/", instructions)
+        for work_only in ("Linear", "Snowflake", "Cortex", "memory_read"):
+            self.assertNotIn(work_only, instructions)
         self.assertFalse((AGENT_ROOT / "extensions/memory-governor").exists())
         self.assertFalse((AGENT_ROOT / "memory").exists())
 

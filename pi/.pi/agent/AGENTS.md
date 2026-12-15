@@ -20,6 +20,12 @@ holds preferences, and agent definitions set model defaults.
 - Understand the request and trace the real flow before changing anything.
   Raise material uncertainty or tradeoffs; never invent requirements.
 - Keep scope tight and leave unrelated work alone.
+- Prefer the simplest tool that produces reliable evidence. Start with an
+  existing repo command or Bash for shell-native work. Use a dedicated tool
+  when it gives more accurate results, safer edits, or preserves a required
+  approval boundary. If a shell pipeline becomes hard to read or verify, use
+  a small TypeScript script. Keep one-off checks temporary; check them in
+  when they protect a real contract or are worth rerunning.
 - Before claiming something is done, run the relevant checks.
 - Small, clear, low-risk edits can go straight ahead. Use the formal
   `writing-plans` and `executing-plans` workflow for nontrivial builds, and

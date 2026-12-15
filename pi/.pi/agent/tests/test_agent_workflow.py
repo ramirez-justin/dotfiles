@@ -272,7 +272,8 @@ class AgentWorkflowContract(unittest.TestCase):
         # it to another provider (e.g. openai-codex) instead of failing.
         models_json = json.loads((AGENT_ROOT / "models.json").read_text())
         provider = models_json["providers"]["litellm"]
-        self.assertTrue(provider["apiKey"].startswith("!op read 'op://"))
+        # Auth commands belong to local auth.json so Pi can cache per process.
+        self.assertNotIn("apiKey", list(provider))
         litellm_ids = {model["id"] for model in provider["models"]}
 
         settings = json.loads((AGENT_ROOT / "settings.json").read_text())

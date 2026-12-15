@@ -1,9 +1,20 @@
 [tools]
 "aqua:go-task/task" = "latest"
 node = "24"
-python = "3.12"
+python = "3.13"
+# Each CLI gets its own dependencies; never install these into global Python.
+"pypi:pyright" = "latest"
+"pypi:ruff" = "latest"
+"pypi:mypy" = "latest"
+"pypi:isort" = "latest"
+"pypi:black" = "latest"
+"pypi:codespell" = "latest"
+"pypi:ipython" = "latest"
+"pypi:pip-tools" = "latest"
+"pypi:pytest" = { version = "latest", with = ["pytest-cov"] }
+"pypi:sqlfluff" = "4"
 "npm:@4ier/notion-cli" = "latest"
-"npm:@earendil-works/pi-coding-agent" = { version = "1.5.2", minimum_release_age = "0" }
+"npm:@earendil-works/pi-coding-agent" = { version = "1", minimum_release_age = "0" }
 "npm:bash-language-server" = "latest"
 "npm:dockerfile-language-server-nodejs" = "latest"
 "npm:neovim" = "latest"
@@ -17,5 +28,4 @@ idiomatic_version_file_enable_tools = ["python"]
 experimental = true
 
 [settings.python]
-default_packages_file = "~/.default-python-packages"
 uv_venv_auto = true

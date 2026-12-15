@@ -182,7 +182,12 @@ class PiUpdateTaskTests(unittest.TestCase):
             gate += ["--prefix", str(npm_root)]
             fix = ["exec", "--", "npm", "audit", "fix", "--prefix"]
             fix += [str(npm_root), "--omit=peer", "--legacy-peer-deps"]
-            names = {"gate": gate, "fix": fix}
+            model_sync = f"{repo}/pi/.pi/agent/bin/litellm-model-sync.py"
+            names = {
+                "gate": gate,
+                "fix": fix,
+                "sync": ["exec", "--", "python3", model_sync],
+            }
             resolved = [
                 (names[call] if isinstance(call, str) else call, code)
                 for call, code in fails
@@ -207,12 +212,12 @@ class PiUpdateTaskTests(unittest.TestCase):
     def test_clean_update_gates_then_checks_and_smokes(self):
         result, calls = self.run_update()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls, [PI_UPDATE, "gate", CHECK, PI_SMOKE])
+        self.assertEqual(calls, [PI_UPDATE, "gate", "sync", CHECK, PI_SMOKE])
 
     def test_missing_extension_root_skips_audit(self):
         result, calls = self.run_update(extension_root=False)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls, [PI_UPDATE, CHECK, PI_SMOKE])
+        self.assertEqual(calls, [PI_UPDATE, "sync", CHECK, PI_SMOKE])
 
     def test_findings_attempt_repair_and_fail_closed_when_unresolved(self):
         result, calls = self.run_update(fails=[("gate", 1), ("fix", 1)])
@@ -223,7 +228,8 @@ class PiUpdateTaskTests(unittest.TestCase):
         for fails, expected in (
             ([("gate", 2)], [PI_UPDATE, "gate"]),
             ([(PI_UPDATE, 7)], [PI_UPDATE]),
-            ([(CHECK, 7)], [PI_UPDATE, "gate", CHECK]),
+            ([("sync", 1)], [PI_UPDATE, "gate", "sync"]),
+            ([(CHECK, 7)], [PI_UPDATE, "gate", "sync", CHECK]),
         ):
             with self.subTest(fails=fails):
                 result, calls = self.run_update(fails=fails)

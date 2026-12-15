@@ -93,11 +93,39 @@ mise run inject-secrets  # write 1Password secrets into local-only Pi/SOFIA env 
 mise run brew-dump       # regenerate Brewfile after installing new packages
 mise run nvim-update     # pull latest nvim config; commit only a changed submodule pointer
 mise run check           # all Python tests, Node routing test, offline Bun tier test
-mise run pi-update       # update Pi extensions, gate npm audit, then run check
+mise run pi-update       # update Pi extensions, gate npm audit, add new LiteLLM models, then run check
 mise run submodule-update # update all submodules to latest
 
 dots                     # cd ~/Repositories/dotfiles
 ```
+
+`pi-update` runs `pi/.pi/agent/bin/litellm-model-sync.py`, which appends
+LiteLLM gateway models reported with `mode: chat` that `models.json` lacks.
+It never edits or removes existing entries, defaults, or tiers; new entries
+carry only the gateway's id, display name, and token limits, so add pricing,
+thinking, or image support by hand. Credentials live in local-only
+`~/.pi/agent/auth.json`: the LiteLLM `api_key` entry's `key` is
+`!op read 'op://dev_vault/LiteLLM/credential'`, not a resolved secret.
+Pi caches that command's result in memory for the process lifetime (no TTL);
+restart Pi to refresh it. The sync command separately resolves it once per run
+from `auth.json` beside the catalog path, without persisting the result. Legacy
+provider `!command` apiKey values still take precedence. Credential output is
+never printed, and any auth, network, or response error leaves the catalog
+untouched.
+
+## Python Tools
+
+The repository and global mise configuration select Python 3.13. Python CLI
+applications use mise's `pypi:` backend and the existing Homebrew `uv`, with
+separate virtual environments so dependency updates cannot conflict across
+commands. SQLFluff tracks 4.x releases; pytest includes pytest-cov in its own
+environment. Run `mise install` after changing the configuration.
+
+The deprecated `default_packages_file` setting is no longer used. Its empty
+legacy file remains only to preserve existing Stow links. Install libraries
+such as requests or click into project environments (`uv venv`), not the
+shared interpreter. Python remote plugins, if added to Neovim, need a
+dedicated provider environment containing pynvim.
 
 ## Machine-Specific Secrets
 

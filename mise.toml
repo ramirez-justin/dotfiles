@@ -1,5 +1,5 @@
 [tools]
-python = "3.12"
+python = "3.13"
 bun = "latest"
 
 [tasks.bootstrap]
@@ -111,7 +111,7 @@ description = "Pull latest dotfiles, re-link, and update Pi packages"
 run = "git -C {{config_root}} pull --rebase && mise run link && mise run pi-update"
 
 [tasks.pi-update]
-description = "Update Pi packages/extensions, repair audit findings, and verify compatibility"
+description = "Update Pi packages/extensions, repair audit findings, sync new LiteLLM models, and verify compatibility"
 run = """
 set -euo pipefail
 
@@ -140,6 +140,9 @@ else
         exit "$audit_status"
     fi
 fi
+
+# Add-only: appends gateway chat models missing from models.json.
+mise exec -- python3 "{{config_root}}/pi/.pi/agent/bin/litellm-model-sync.py"
 
 mise run check
 mise exec -- pi --offline --list-models

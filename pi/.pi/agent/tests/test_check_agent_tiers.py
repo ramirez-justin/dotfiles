@@ -220,6 +220,20 @@ class CheckAgentTiersTests(unittest.TestCase):
                 finally:
                     (self.repo / AGENT / "settings.json").write_text(original)
 
+    def test_rejects_superpowers_package(self):
+        source = "git:https://github.com/obra/superpowers.git"
+        for name, entry in (
+            ("exact", source),
+            ("pinned", {"source": f"{source}@v5.0.0", "skills": []}),
+        ):
+            with self.subTest(name):
+                original = (self.repo / AGENT / "settings.json").read_text()
+                self.edit_packages(lambda packages, e=entry: [*packages, e])
+                try:
+                    self.assert_fails("Superpowers is not configured for Pi")
+                finally:
+                    (self.repo / AGENT / "settings.json").write_text(original)
+
     def test_retains_unrelated_validation(self):
         self.edit_agent("simplifier.md", "isolated: true", "isolated: false")
         self.assert_fails("expected isolated=true")

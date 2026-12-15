@@ -21,21 +21,6 @@
   "enableSkillCommands": true,
   "packages": [
     {
-      "source": "git:https://github.com/obra/superpowers.git",
-      "skills": [
-        "skills/brainstorming/**",
-        "skills/systematic-debugging/**",
-        "skills/test-driven-development/**",
-        "skills/verification-before-completion/**",
-        "skills/receiving-code-review/**",
-        "skills/requesting-code-review/**",
-        "skills/using-git-worktrees/**"
-      ],
-      "extensions": [],
-      "prompts": [],
-      "themes": []
-    },
-    {
       "source": "git:https://github.com/exploreomni/omni-agent-skills.git@a51880680b758871699a7e17d71795c2f1a02832",
       "skills": [
         "skills/omni-model-explorer/**",

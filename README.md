@@ -120,7 +120,7 @@ mise run doctor          # machine health and offline Pi startup
 mise run snowflake-ai-kit-install
 mise run chalk-install  # install/update Chalk CLI without full bootstrap
 
-# Local Pi workflow with selected Superpowers engineering practices:
+# Lightweight local Pi workflow commands:
 # /brainstorm, /write-plan, /execute-plan, /debug, /tdd, /finish, /code-review
 
 # Pi personal workflows:
@@ -159,9 +159,8 @@ and uses an independent verifier for meaningful changes. Worktrees are optional
 when isolation helps. Plans in `docs/superpowers/plans` and task-specific specs
 are temporary unless explicitly retained.
 
-The unpinned Superpowers package still supplies selected engineering practices,
-including brainstorming, TDD, debugging, and verification. Its writing-plans
-and executing-plans skills are excluded to avoid local name collisions.
+Lightweight local prompts cover brainstorming, TDD, debugging, verification,
+and review with inline guidance; Pi installs no Superpowers package.
 Run `mise run check` for agent configuration validation and the full Python
 and Bun suites. Use `mise run check-agent-tiers`, `mise run check-ponytail`,
 and `mise run check-memory` for focused debugging. `mise run doctor` checks

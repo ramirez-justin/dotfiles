@@ -3,15 +3,14 @@ description: >-
   Structured local correctness and simplicity review
 argument-hint: "[diff/branch/PR context]"
 ---
-Run a local structured review. This prompt owns dispatch; use
-`requesting-code-review` only for review practice, not its `general-purpose`
-reviewer dispatch. Establish requirements and inspect the current diff and
-relevant context. Supply scope, requirements, repository standards, relevant
-history, and PR/linked issues when available; local reviews need no PR. The
-`reviewer` role owns investigation and report details. For fresh reviews,
-withhold prior bot/human verdicts until independent investigation, then supply
-them for verification and deduplication. Disclose already exposed verdicts or
-feedback-validation context and require independent verification.
+Run a local structured review. This prompt owns dispatch. Establish
+requirements and inspect the current diff and relevant context. Supply scope,
+requirements, repository standards, relevant history, and PR/linked issues
+when available; local reviews need no PR. The `reviewer` role owns
+investigation and report details. For fresh reviews, withhold prior bot/human
+verdicts until independent investigation, then supply them for verification
+and deduplication. Disclose already exposed verdicts or feedback-validation
+context and require independent verification.
 
 Give a brief conversational orientation to intent and tradeoffs where useful;
 do not require per-file approval or treat stated intent as proof.

@@ -135,52 +135,21 @@ sources = [
     item if isinstance(item, str) else item.get("source")
     for item in settings.get("packages", [])
 ]
-required_sources = {
-    "git:https://github.com/obra/superpowers.git",
-    "npm:pi-claude-bridge",
-}
-for source in sorted(required_sources):
-    if source not in sources:
-        errors.append(f"{settings_path}: missing package {source}")
+if "npm:pi-claude-bridge" not in sources:
+    errors.append(f"{settings_path}: missing package npm:pi-claude-bridge")
 
 for source in sources:
-    if source and source.startswith(
-        "git:https://github.com/obra/superpowers.git@"
+    # Local prompts and skills replace the former upstream workflow package.
+    if source and source.split("@", 1)[0] == (
+        "git:https://github.com/obra/superpowers.git"
     ):
-        errors.append(f"{settings_path}: Superpowers must be unpinned")
+        errors.append(f"{settings_path}: Superpowers is not configured for Pi")
     if source and source.startswith("npm:pi-claude-bridge@"):
         errors.append(f"{settings_path}: Claude bridge must be unpinned")
     if source and source.split("@", 1)[0] == "npm:pi-claude-code-provider":
         errors.append(
             f"{settings_path}: pi-claude-code-provider is mothballed; "
             "use npm:pi-claude-bridge"
-        )
-
-# Require the explicit allowlist so broad globs, omitted filters, or a
-# duplicate package entry cannot silently restore upstream orchestration.
-retained_skills = {
-    "brainstorming",
-    "systematic-debugging",
-    "test-driven-development",
-    "verification-before-completion",
-    "receiving-code-review",
-    "requesting-code-review",
-    "using-git-worktrees",
-}
-superpowers = [
-    item for item in settings.get("packages", [])
-    if (item if isinstance(item, str) else item.get("source"))
-    == "git:https://github.com/obra/superpowers.git"
-]
-expected_filters = {f"skills/{name}/**" for name in retained_skills}
-if len(superpowers) != 1 or not isinstance(superpowers[0], dict):
-    errors.append("Superpowers must have exactly one filtered package entry")
-else:
-    filters = superpowers[0].get("skills")
-    if not isinstance(filters, list) or set(filters) != expected_filters:
-        errors.append(
-            "Superpowers skills must use the retained engineering allowlist; "
-            "writing-plans and executing-plans must remain local only"
         )
 
 for name in ("writing-plans", "executing-plans", "ponytail-review"):

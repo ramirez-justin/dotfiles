@@ -8,7 +8,6 @@ description: >-
 # Writing Plans
 
 Announce that you are using the local writing-plans skill.
-Use selected Superpowers engineering practices, not its execution handoff.
 Do not use this workflow for a trivial edit or to invent an unapproved design.
 
 ## Gather Context
@@ -57,8 +56,8 @@ Break work into independently testable deliverables with checkbox steps:
   behavior. Do not leave placeholders, undefined symbols, vague validation,
   or instructions to copy unspecified details from another task.
 - Use small actions: write the failing test, confirm its intended failure,
-  implement the minimum change, and rerun the test. Use the
-  `test-driven-development` skill for feature and bug-fix work.
+  implement the minimum change, and rerun the test. Use this red/green loop
+  for feature and bug-fix work.
 - Detail only the active milestone with executable steps; keep later
   milestones roadmap-sized (goal, safeguards, seed behaviors, verification
   scope). Resolve important API uncertainties before review so simplicity
@@ -91,8 +90,8 @@ content change.
 ## Approval and Automatic Handoff
 
 Summarize the plan in chat so the user need not review a file separately.
-This local handoff replaces upstream execution-method menus and file-only
-review gates, including those in `brainstorming`.
+This local handoff replaces execution-method menus and file-only review
+gates.
 Ask for plan approval only if approval is not already established. Approval
 must cover the work being planned; do not treat new scope as pre-approved.
 

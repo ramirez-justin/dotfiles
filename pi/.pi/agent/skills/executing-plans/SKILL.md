@@ -33,7 +33,7 @@ execution.
 The remaining sections apply to formal execution only.
 
 Announce that you are using the local executing-plans skill.
-This is the Pi execution control plane, not upstream Superpowers orchestration.
+This is the Pi execution control plane.
 Do not use it to bypass approval or turn a planning-only request into a build.
 
 ## Review Before Execution
@@ -48,7 +48,7 @@ For review-driven additions, distinguish required deliverable fixes, temporary
 workarounds, and optional shared debt. Recommend the smallest necessary change
 before extending scope.
 
-Use an existing workspace by default. Use `using-git-worktrees` only when
+Use an existing workspace by default. Use an isolated git worktree only when
 isolation materially helps or the user requests it; do not require a worktree
 for every plan. Preserve unrelated changes and respect branch restrictions.
 
@@ -82,8 +82,8 @@ Use the current todo tool rules for the plan's tasks and dependencies:
 - Never complete partial or failing work. Keep it in_progress and add a
   blocker task for unresolved errors. Keep plan checkboxes consistent.
 
-Use `test-driven-development` where applicable. Investigate failures with
-`systematic-debugging`, correct within scope, and rerun the relevant checks.
+Use a red/green test loop where applicable. Investigate failures from evidence
+to root cause, correct within scope, and rerun the relevant checks.
 Do not substitute an agent's completion summary for evidence.
 
 ## Mandatory Final-Diff Simplicity Checkpoint
@@ -139,7 +139,7 @@ or workspaces. The parent owns cleanup under existing authorization rules.
 Send justified corrections back to the single writer and reverify the final
 state.
 
-Use `verification-before-completion`. Report exact checks, their outcomes,
+Verify with fresh evidence. Report exact checks, their outcomes,
 and any remaining limitations; never claim success from stale or absent tests.
 Remove task-specific plans/specs before finalizing unless explicitly retained.
 Check both the worktree and final diff for those artifacts. Do not remove

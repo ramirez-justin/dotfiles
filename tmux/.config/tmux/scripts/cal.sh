@@ -6,7 +6,7 @@ umask 077
 source "$SCRIPT_DIR/calendar-helpers.sh"
 CREDENTIALS_FILE="$SCRIPT_DIR/.credentials.json"
 
-ALERT_IF_IN_NEXT_MINUTES=20
+UPCOMING_WINDOW_SECONDS=$((30 * 60))
 ALERT_POPUP_BEFORE_SECONDS=10
 NERD_FONT_FREE="󱁕     "
 NERD_FONT_MEETING="󰤙  "
@@ -63,16 +63,19 @@ if [[ "$NOW" -ge "$EXPIRY" ]]; then
 	fi
 fi
 
-# Query Google Calendar API for next event across all calendars
-TIME_MIN=$(date -u +"%Y-%m-%dT%H:%M:%S.000Z")
-TIME_MAX=$(date -u -v23H -v59M -v59S +"%Y-%m-%dT%H:%M:%S.000Z" 2>/dev/null)
-# Fallback for GNU date
-if [[ -z "$TIME_MAX" ]]; then
-	TIME_MAX=$(date -u -d "today 23:59:59" +"%Y-%m-%dT%H:%M:%S.000Z")
-fi
+# Google filters by end > timeMin and start < timeMax. Add a second to
+# include an event starting exactly 30 minutes from now.
+read -r ENCODED_TIME_MIN ENCODED_TIME_MAX < <(
+	python3 - "$NOW" "$UPCOMING_WINDOW_SECONDS" <<'PY'
+from datetime import datetime, timezone
+from urllib.parse import quote
+import sys
 
-ENCODED_TIME_MIN=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$TIME_MIN'))")
-ENCODED_TIME_MAX=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$TIME_MAX'))")
+now, window = map(int, sys.argv[1:])
+print(*(quote(datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        for t in (now, now + window + 1)))
+PY
+)
 
 # Calendars to check
 CALENDAR_IDS=(
@@ -81,55 +84,29 @@ CALENDAR_IDS=(
 	"family17937415507260572102@group.calendar.google.com"
 )
 
-# Query each calendar and collect the soonest timed event
-EARLIEST_EVENT=""
-EARLIEST_START=""
+calendar_list_events() {
+	local id encoded_id url response page
+	for id in "${CALENDAR_IDS[@]}"; do
+		encoded_id=$(jq -rn --arg id "$id" '$id | @uri')
+		url="https://www.googleapis.com/calendar/v3/calendars/${encoded_id}/events?timeMin=${ENCODED_TIME_MIN}&timeMax=${ENCODED_TIME_MAX}&singleEvents=true"
+		page=""
+		while :; do
+			response=$(calendar_get_with_bearer "$ACCESS_TOKEN" "$url${page:+&pageToken=$page}") || break
+			jq -c '.items[]?' <<<"$response" || break
+			page=$(jq -r '.nextPageToken // empty | @uri' <<<"$response")
+			[[ -n "$page" ]] || break
+		done
+	done
+}
 
-for CAL_ID in "${CALENDAR_IDS[@]}"; do
-	ENCODED_CAL_ID=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$CAL_ID'))")
-	CALENDAR_URL="https://www.googleapis.com/calendar/v3/calendars/${ENCODED_CAL_ID}/events?timeMin=${ENCODED_TIME_MIN}&timeMax=${ENCODED_TIME_MAX}&maxResults=5&orderBy=startTime&singleEvents=true"
-	RESPONSE=$(calendar_get_with_bearer "$ACCESS_TOKEN" "$CALENDAR_URL")
-
-	# Find the first timed (non-all-day) event
-	EVENT_ITEM=$(echo "$RESPONSE" | jq -r '[.items[] | select(.start.dateTime != null)] | first // empty' 2>/dev/null)
-	if [[ -z "$EVENT_ITEM" || "$EVENT_ITEM" == "null" ]]; then
-		continue
-	fi
-
-	START=$(echo "$EVENT_ITEM" | jq -r '.start.dateTime')
-
-	if [[ -z "$EARLIEST_START" || "$START" < "$EARLIEST_START" ]]; then
-		EARLIEST_START="$START"
-		EARLIEST_EVENT="$EVENT_ITEM"
-	fi
-done
-
-if [[ -z "$EARLIEST_EVENT" ]]; then
-	echo "$NERD_FONT_FREE"
-	exit 0
-fi
-
-EVENT="$EARLIEST_EVENT"
-EVENT_START="$EARLIEST_START"
-
-# Skip all-day events (they have .start.date instead of .start.dateTime)
-if [[ -z "$EVENT_START" ]]; then
+if ! read -r EVENT_EPOCH EVENT_TIME EVENT < <(
+	calendar_list_events | calendar_select_event "$NOW" "$UPCOMING_WINDOW_SECONDS"
+); then
 	echo "$NERD_FONT_FREE"
 	exit 0
 fi
 
 EVENT_TITLE=$(echo "$EVENT" | jq -r '.summary // "No title"')
-
-# Parse event start time (handles timezone offsets correctly)
-read -r EVENT_EPOCH EVENT_TIME < <(
-	python3 - "$EVENT_START" <<'PY'
-from datetime import datetime
-import sys
-
-dt = datetime.fromisoformat(sys.argv[1])
-print(int(dt.timestamp()), dt.astimezone().strftime("%H:%M"))
-PY
-)
 
 # Calculate minutes until meeting
 DIFF=$((EVENT_EPOCH - NOW))
@@ -144,8 +121,8 @@ if [[ "$DIFF" -gt "$ALERT_POPUP_BEFORE_SECONDS" && "$DIFF" -lt $((ALERT_POPUP_BE
 fi
 
 # Print status
-if [[ "$MINUTES" -lt "$ALERT_IF_IN_NEXT_MINUTES" && "$MINUTES" -gt -10 ]]; then
-	echo "$NERD_FONT_MEETING $EVENT_TIME $EVENT_TITLE ($MINUTES min)"
+if (( DIFF > 0 )); then
+	printf '%s Next: %s %s (%s min)\n' "$NERD_FONT_MEETING" "$EVENT_TIME" "$EVENT_TITLE" "$MINUTES"
 else
-	echo "$NERD_FONT_FREE"
+	printf '%s Now: %s %s\n' "$NERD_FONT_MEETING" "$EVENT_TIME" "$EVENT_TITLE"
 fi

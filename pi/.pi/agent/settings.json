@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.10.0",
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.2-sol",
   "defaultThinkingLevel": "medium",
@@ -27,7 +27,6 @@
         "skills/systematic-debugging/**",
         "skills/test-driven-development/**",
         "skills/verification-before-completion/**",
-        "skills/finishing-a-development-branch/**",
         "skills/receiving-code-review/**",
         "skills/requesting-code-review/**",
         "skills/using-git-worktrees/**"
@@ -71,8 +70,8 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
     "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.0",
-    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3"
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.1",
+    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.27.0"
   },
   "notices": {
     "cacheMisses": true,

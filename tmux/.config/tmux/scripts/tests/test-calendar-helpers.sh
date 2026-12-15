@@ -49,7 +49,12 @@ cat >"$TEST_DIR/bin/curl" <<'STUB'
 #!/bin/bash
 printf '%s\n' "$@" >"$CURL_CAPTURE"
 cat >"$CURL_STDIN_CAPTURE"
-printf '%s\n' '{}'
+case "${!#}" in
+    *gmail.com*pageToken=*) printf '%s\n' "$PERSONAL_PAGE_2" ;;
+    *gmail.com*) printf '%s\n' "$PERSONAL_EVENTS" ;;
+    *gametime.co*) printf '%s\n' "$WORK_EVENTS" ;;
+    *) printf '%s\n' '{}' ;;
+esac
 STUB
 chmod +x "$TEST_DIR/bin/curl"
 PATH="$TEST_DIR/bin:$PATH"
@@ -109,3 +114,50 @@ calendar_get_with_bearer \
 assert_not_in_file "$access_token" "$CURL_CAPTURE"
 grep -F "Authorization: Bearer $access_token" \
     "$CURL_STDIN_CAPTURE" >/dev/null
+
+# Run the status script with a fixed local time and no live credentials or API.
+cp "$SCRIPT_DIR/cal.sh" "$SCRIPT_DIR/calendar-helpers.sh" "$TEST_DIR/"
+printf '%s\n' '{"access_token":"test","expiry":2000000000}' >"$TEST_DIR/.credentials.json"
+cat >"$TEST_DIR/bin/date" <<'STUB'
+#!/bin/bash
+if [[ "$*" == '+%s' ]]; then
+    printf '%s\n' '1773186000' # 2026-03-10 23:40:00 UTC
+else
+    # Pin the clock for the pre-fix script as well.
+    /bin/date -j -f '%Y-%m-%d %H:%M:%S' '2026-03-10 23:40:00' '+%Y-%m-%dT%H:%M:%SZ'
+fi
+STUB
+chmod +x "$TEST_DIR/bin/date"
+export TZ=UTC PERSONAL_EVENTS WORK_EVENTS PERSONAL_PAGE_2
+PERSONAL_PAGE_2='{}'
+
+assert_status() {
+    local expected=$1
+    local status
+    status=$(bash "$TEST_DIR/cal.sh")
+    if [[ "$status" != *"$expected" ]]; then
+        printf 'Expected status ending in <%s>, got <%s>\n' "$expected" "$status" >&2
+        exit 1
+    fi
+}
+
+PERSONAL_EVENTS='{"items":[
+    {"summary":"Ongoing","start":{"dateTime":"2026-03-10T22:00:00Z"},"end":{"dateTime":"2026-03-11T00:00:00Z"}},
+    {"summary":"Personal","start":{"dateTime":"2026-03-10T19:50:00-04:00"}}
+]}'
+WORK_EVENTS='{"items":[{"summary":"Standup","start":{"dateTime":"2026-03-10T23:45:00Z"}}]}'
+assert_status 'Next: 23:45 Standup (5 min)'
+
+WORK_EVENTS='{}'
+assert_status 'Next: 23:50 Personal (10 min)'
+
+PERSONAL_EVENTS='{"items":[{"summary":"Ongoing","start":{"dateTime":"2026-03-10T22:00:00Z"},"end":{"dateTime":"2026-03-11T00:00:00Z"}}]}'
+assert_status 'Now: 22:00 Ongoing'
+
+PERSONAL_EVENTS='{"nextPageToken":"more+events","items":[{"start":{"date":"2026-03-10"}}]}'
+PERSONAL_PAGE_2='{"items":[{"summary":"Midnight sync","start":{"dateTime":"2026-03-11T00:10:00Z"}}]}'
+assert_status 'Next: 00:10 Midnight sync (30 min)'
+grep -F 'timeMax=2026-03-11T00%3A10%3A01Z' "$CURL_CAPTURE" >/dev/null
+
+PERSONAL_PAGE_2='{"items":[{"summary":"Too late","start":{"dateTime":"2026-03-11T00:10:01Z"}}]}'
+assert_status '󱁕     '

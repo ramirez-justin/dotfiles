@@ -234,6 +234,30 @@ eval "$(op completion zsh)"; compdef _op op
 # try to restore the read-only zle option; suppress only that benign warning.
 eval "$(fzf --zsh)" 2> >(grep -v "can't change option: zle" >&2)
 
+# Sync gametime-data tool pins before mise refreshes PATH.
+_sync_gametime_data_mise() {
+  local repo="$HOME/gametime/gametime-data" pins
+  if [[ "$PWD" != "$repo" && "$PWD" != "$repo/"* ]]; then
+    unset _gametime_data_mise_pins
+    return 0
+  fi
+  [[ -r "$repo/.terraform-version" && -r "$repo/.terragrunt-version" ]] || return 0
+  pins="$(<"$repo/.terraform-version"):$(<"$repo/.terragrunt-version")"
+  [[ "$pins" != "${_gametime_data_mise_pins:-}" ]] || return 0
+  # Remember attempts too, so a failed download doesn't retry at every prompt.
+  typeset -g _gametime_data_mise_pins="$pins"
+  if (builtin cd -q -- "$repo" && command mise install terraform terragrunt); then
+    # Mise may already have cached the old PATH for this prompt.
+    if (( $+functions[_mise_hook] )); then
+      _mise_hook --force
+    fi
+  fi
+  return 0
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd _sync_gametime_data_mise
+add-zsh-hook precmd _sync_gametime_data_mise
+
 # Mise-en-place
 eval "$(/opt/homebrew/bin/mise activate zsh)"
 

@@ -5,6 +5,9 @@ Stable facts for `github.com/gametimesf/dbt-analytics`.
 ## Rules
 
 - Store only stable facts specific to this repository.
+- For version-sensitive dbt advice, check current official docs and release
+  information, then verify the actual Cloud run version from logs or artifacts.
+  Do not infer Fusion behavior from Core or from the release channel name.
 
 ## Facts
 

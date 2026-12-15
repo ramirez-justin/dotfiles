@@ -26,16 +26,7 @@
         ]
       }
     ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/opt/homebrew/bin/mise exec node@22 -- node \"/Users/justin/.claude/hooks/context-mode-cache-heal.mjs\""
-          }
-        ]
-      }
-    ]
+    "SessionStart": []
   },
   "statusLine": {
     "type": "command",

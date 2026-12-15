@@ -29,26 +29,14 @@ Durable workflow conventions for Justin's Pi sessions.
   require their applicable approval.
 - For PR descriptions/comments containing Markdown, use `--body-file` or
   stdin rather than multiline shell/JSON quoting; verify the posted formatting.
-- Inspect PR diffs and relevant files; report concrete, verified findings
-  with file/line references, not generic commentary. For PRs Justin does not
-  own, run the reviewer in background while the main agent gives a
-  few-sentence plain-language orientation and interactively discusses intent,
-  choices, tradeoffs, and alternatives. Tie findings to that discussion, not a
-  long preamble. No extra explainer agent or mandatory Q&A; go straight to
-  findings if the gist suffices. Separate optional alternatives from defects;
-  never invent rationale.
-- When reviewing or changing Airflow DAGs, trace related external code through
-  the actual execution path, including notebooks, shared helpers, SDKs, and
-  downstream services. Verify deployed versions, request limits, batching,
-  and write behavior; parameter compatibility alone is not enough. Do not
-  treat PR descriptions or stubbed tests as proof of production contracts.
-  Report inaccessible external code or unverified contracts as evidence gaps.
+- When reviewing a PR, inspect the diff and relevant files and report
+  concrete, verified findings with file/line references. For PRs Justin does
+  not own, run the reviewer in the background while giving a few-sentence
+  plain-language orientation and discussing intent and tradeoffs in chat. Tie
+  findings to that discussion, separate optional alternatives from defects,
+  and never invent rationale. Skip the discussion if the gist suffices.
 - When reviewing PR comments, inspect both GitHub review threads and any linked
   Linear Review diff threads; GitHub APIs do not expose Linear-only findings.
-- When auditing Terraform plans from a long-lived branch, distinguish real
-  state drift from branch-relative differences by checking changes merged after
-  the branch point. Deduplicate findings against Linear and separate
-  destructive or irreversible changes from state-only moves before ticketing.
 - If Cortex cannot access Snowflake, use the key-pair fallback in the
   `snowflake` skill, not saved CLI profiles alone.
 - For Pi Anthropic OAuth refresh failures, tell Justin to run
@@ -57,9 +45,6 @@ Durable workflow conventions for Justin's Pi sessions.
 - Justin's `aws-me` AWS session helper is a zsh alias; from Pi shell tools,
   invoke it through interactive zsh, for example
   `zsh -ic 'aws-me -- <command>'`.
-- For Astro production task logs, use the `Data Eng` 1Password item named
-  `astro production starship api token` as a bearer token for the deployment's
-  Airflow REST API. Never print or persist the token.
 - Specs/plans may be committed while active. At completion, remove
   task-specific designs/specs/implementation plans. Before PR
   creation/finalization, verify absence from BOTH worktree and final diff

@@ -16,10 +16,27 @@ Do not use this workflow for a trivial edit or to invent an unapproved design.
 - Read repository instructions, the design, and relevant source and tests.
 - Resolve material ambiguity before planning. Keep scope minimal; do not add
   speculative features or unrelated restructuring.
-- Follow the planning escalation gate in `AGENTS.md`. Use `Explore` for broad,
-  unfamiliar code; use `AdvancedPlan` only when the gate qualifies, with a
-  curated evidence brief. Use `Plan` for useful file-level expansion, not to
-  recreate an architecture or duplicate an earlier planning pass.
+- Use `Explore` for broad, unfamiliar code. Use `AdvancedPlan` only when the
+  architecture gate below qualifies, with a curated evidence brief. Use `Plan`
+  for useful file-level expansion, not to recreate an architecture or
+  duplicate an earlier planning pass.
+
+### Architecture Gate
+
+Use `AdvancedPlan` when there is one impact signal plus two structural
+signals, or at least three structural signals.
+
+- Impact: production, data, security, compliance, significant cost, public
+  contract, hard-to-reverse change, or difficult rollback.
+- Structural: three or more systems or contracts; migration, backfill,
+  compatibility, cutover, or rollback; conflicting requirements or multiple
+  viable architectures; evidence spanning source, history, current docs, and
+  ownership boundaries.
+
+Gather missing evidence once, then give `AdvancedPlan` a brief naming the
+qualifying signals. Use `Plan` afterward only for useful file-level expansion;
+skip it when architecture and sequencing are inseparable. Don't escalate for
+file count, prompt length, or thoroughness alone.
 
 ## Write the Plan
 

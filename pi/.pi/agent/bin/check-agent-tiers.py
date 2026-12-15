@@ -163,7 +163,6 @@ retained_skills = {
     "systematic-debugging",
     "test-driven-development",
     "verification-before-completion",
-    "finishing-a-development-branch",
     "receiving-code-review",
     "requesting-code-review",
     "using-git-worktrees",

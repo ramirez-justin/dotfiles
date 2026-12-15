@@ -105,3 +105,40 @@ calendar_get_with_bearer() {
     printf 'Authorization: Bearer %s\n' "$access_token" |
         curl --silent --show-error --header @- "$url"
 }
+
+calendar_select_event() {
+    python3 -c '
+from datetime import datetime
+import json
+import sys
+
+
+def epoch(event, field):
+    value = event.get(field, {}).get("dateTime")
+    if value:
+        return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp())
+    return None
+
+
+now, window = map(int, sys.argv[1:])
+best = None
+for line in sys.stdin:
+    event = json.loads(line)
+    start = epoch(event, "start")
+    if start is None or start > now + window:
+        continue
+    ongoing = start <= now
+    if ongoing:
+        end = epoch(event, "end")
+        if end is None or end <= now:
+            continue
+    # Upcoming events sort before ongoing events; each group sorts by start.
+    key = (ongoing, start)
+    if best is None or key < best:
+        best, selected = key, event
+
+if best is not None:
+    _, start = best
+    print(start, datetime.fromtimestamp(start).strftime("%H:%M"), json.dumps(selected))
+' "$1" "$2"
+}

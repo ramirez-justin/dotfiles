@@ -48,3 +48,7 @@ Stable facts for `github.com/gametimesf/snowflake-objects`.
   `gametime-data`, so plan cross-repo PR ordering to avoid duplicate diffs.
 - Avoid hard-coded season/date windows in notebooks when a calendar source or
   runtime parameter can define the valid window.
+- When auditing Terraform plans from a long-lived branch, separate real state
+  drift from branch-relative differences by checking changes merged after the
+  branch point. Dedupe findings against Linear and separate destructive
+  changes from state-only moves before ticketing.

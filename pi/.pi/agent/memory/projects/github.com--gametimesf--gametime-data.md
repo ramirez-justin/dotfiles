@@ -66,3 +66,11 @@ Stable facts for `github.com/gametimesf/gametime-data`.
 - In `gametime-data`, Assembled `/forecasts` requires `start_time` and
   `end_time` epoch values aligned to the requested `interval`; half-hour Airflow
   schedules need explicit alignment before calling the API.
+- For Airflow DAG reviews or changes, trace the real execution path through
+  notebooks, shared helpers, SDKs, and downstream services. Verify deployed
+  versions, request limits, batching, and write behavior. PR descriptions and
+  stubbed tests don't prove production contracts; report inaccessible code as
+  an evidence gap.
+- For Astro production task logs, use the `Data Eng` 1Password item `astro
+  production starship api token` as a bearer token for the deployment's
+  Airflow REST API. Never print or persist the token.

@@ -63,11 +63,11 @@ mise exec -- bun test ./pi/.pi/agent
 """
 
 [tasks.check-agent-tiers]
-description = "Verify Pi agent tiers, defaults, and local workflow skills"
+description = "Verify Pi config and lint changed Markdown"
 run = """
 set -e
 cd {{config_root}}
-python3 pi/.pi/agent/bin/check-agent-tiers.py
+python3 pi/.pi/agent/bin/check-agent-tiers.py "$@"
 """
 
 [tasks.check-ponytail]

@@ -35,9 +35,9 @@ dotfiles/
 ├── gh/              # → ~/.config/gh/config.yml
 ├── git/             # → ~/.gitconfig, ~/.config/git/
 ├── mise/            # → ~/.config/mise/
-├── claude/          # → ~/.claude/settings.json, CLAUDE.md, statusline.sh
+├── claude/          # → ~/.claude/ config, instructions, and status line
 │                    #   tracked settings exclude runtime secret values
-├── pi/              # → ~/.pi/agent/ settings, agents, skills, extensions,
+├── pi/              # → ~/.pi/agent/ config, agents, skills, extensions,
 │                    #   memory, MCP config, prompts, binaries, and tests
 ├── snowflake/       # → ~/.snowflake/connections.toml.example
 ├── eza/             # → ~/.config/eza/ (submodule: eza-themes)
@@ -165,6 +165,18 @@ Run `mise run check` for agent configuration validation and the full Python
 and Bun suites. Use `mise run check-agent-tiers`, `mise run check-ponytail`,
 and `mise run check-memory` for focused debugging. `mise run doctor` checks
 machine health separately.
+
+By default, `check-agent-tiers` lints the working copy of staged, unstaged,
+and untracked Markdown. To lint only what you plan to ship:
+
+```sh
+mise run check-agent-tiers -- --staged
+mise run check-agent-tiers -- --range HEAD^ HEAD
+```
+
+`--staged` lints index content. `--range BASE HEAD` compares the two commits
+and lints changed Markdown as it exists at `HEAD`. Both still validate Pi
+configuration and models in the current checkout.
 
 ## Pi Memory
 
@@ -350,8 +362,8 @@ export TG_ROLE_ARN="arn:aws:iam::..."   # non-secret, machine-specific
 repo.**
 
 ```text
-~/.config/tmux  →  ~/Repositories/dotfiles/tmux/.config/tmux  (real files here)
-~/.zshrc        →  ~/Repositories/dotfiles/zsh/.zshrc          (real file here)
+~/.config/tmux  →  ~/Repositories/dotfiles/tmux/.config/tmux
+~/.zshrc        →  ~/Repositories/dotfiles/zsh/.zshrc
 ```
 
 Editing `~/.config/tmux/tmux.conf` edits through the symlink directly in the

@@ -101,9 +101,9 @@ class CheckAgentTiersTests(unittest.TestCase):
         self.assertIn(old, text)
         path.write_text(text.replace(old, new, 1))
 
-    def run_checker(self):
+    def run_checker(self, *args):
         return subprocess.run(
-            [sys.executable, str(SCRIPT)],
+            [sys.executable, str(SCRIPT), *args],
             cwd=self.repo,
             env=self.env,
             capture_output=True,
@@ -119,6 +119,51 @@ class CheckAgentTiersTests(unittest.TestCase):
     def test_accepts_current_configuration(self):
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_staged_scope_uses_index_content_not_worktree(self):
+        name = "staged.md"
+        path = self.repo / name
+        path.write_text("# Staged\n")
+        subprocess.run(["git", "add", name], cwd=self.repo, check=True)
+        path.write_text("x" * 81 + "\n")
+        (self.repo / "draft.md").write_text("x" * 81 + "\n")
+
+        default = self.run_checker()
+        self.assertEqual(default.returncode, 1)
+        self.assertIn("staged.md:1: line exceeds", default.stderr)
+        self.assertIn("draft.md:1: line exceeds", default.stderr)
+        staged = self.run_checker("--staged")
+        self.assertEqual(staged.returncode, 0, staged.stderr)
+
+        subprocess.run(["git", "add", name], cwd=self.repo, check=True)
+        path.write_text("# Fixed only in the worktree\n")
+        staged = self.run_checker("--staged")
+        self.assertEqual(staged.returncode, 1)
+        self.assertIn("staged.md:1: line exceeds", staged.stderr)
+        self.assertNotIn("draft.md", staged.stderr)
+
+    def test_range_scope_reads_committed_content(self):
+        name = "published.md"
+        path = self.repo / name
+        path.write_text("x" * 81 + "\n")
+        subprocess.run(["git", "add", name], cwd=self.repo, check=True)
+        subprocess.run(
+            [
+                "git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                "commit", "-qm", "publish",
+            ],
+            cwd=self.repo,
+            check=True,
+        )
+        path.unlink()
+        (self.repo / "draft.md").write_text("x" * 81 + "\n")
+
+        committed = self.run_checker("--range", "HEAD^", "HEAD")
+        self.assertEqual(committed.returncode, 1)
+        self.assertIn("published.md:1: line exceeds", committed.stderr)
+        self.assertNotIn("draft.md", committed.stderr)
+        empty = self.run_checker("--range", "HEAD", "HEAD")
+        self.assertEqual(empty.returncode, 0, empty.stderr)
 
     def test_rejects_previous_default_model(self):
         path = self.repo / AGENT / "settings.json"

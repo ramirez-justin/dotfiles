@@ -1,8 +1,19 @@
+import argparse
 import json
 import pathlib
 import re
 import subprocess
 import sys
+
+parser = argparse.ArgumentParser(
+    description="Check current Pi config and lint changed Markdown."
+)
+scopes = parser.add_mutually_exclusive_group()
+scopes.add_argument("--staged", action="store_true", help="lint index changes")
+scopes.add_argument(
+    "--range", nargs=2, metavar=("BASE", "HEAD"), help="lint changes at HEAD"
+)
+options = parser.parse_args()
 
 root = pathlib.Path.cwd()
 agents = root / "pi/.pi/agent/agents"
@@ -96,30 +107,57 @@ subagents = json.loads(subagents_path.read_text())
 if subagents.get("fallbackSubagent") != "none":
     errors.append(f"{subagents_path}: expected fallbackSubagent=none")
 
-changed_paths = set()
-for args in (
-    ["diff", "--name-only", "-z"],
-    ["diff", "--cached", "--name-only", "-z"],
-    ["ls-files", "--others", "--exclude-standard", "-z"],
-):
-    result = subprocess.run(
-        ["git", *args], check=True, capture_output=True, text=True,
-    )
-    changed_paths.update(result.stdout.split("\0"))
+
+def git(*args):
+    return subprocess.check_output(["git", *args]).decode("utf-8")
+
+
+def changed_markdown():
+    # Enumerate and read from the same source so an unstaged fix cannot
+    # hide a problem in a staged or committed file.
+    diff = ["diff", "--name-only", "-z"]
+    if options.staged or options.range:
+        diff += ["--no-renames", "--diff-filter=AMT"]
+    if options.staged:
+        commands, prefix = [[*diff, "--cached", "--"]], ":"
+    elif options.range:
+        try:
+            base, head = (
+                git(
+                    "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"
+                ).strip()
+                for ref in options.range
+            )
+        except subprocess.CalledProcessError:
+            parser.error("--range requires two valid commit refs")
+        commands, prefix = [[*diff, base, head, "--"]], f"{head}:"
+    else:
+        commands, prefix = [
+            [*diff, "--"],
+            [*diff, "--cached", "--"],
+            ["ls-files", "--others", "--exclude-standard", "-z"],
+        ], None
+
+    paths = {path for command in commands for path in git(*command).split("\0")}
+    for name in sorted(paths - {""}):
+        path = pathlib.Path(name)
+        if path.suffix.lower() != ".md":
+            continue
+        if prefix is not None:
+            yield path, git("cat-file", "blob", prefix + name)
+        elif (root / path).is_file():
+            yield path, (root / path).read_text()
+
 
 pi_root = pathlib.Path("pi/.pi/agent")
 markers = ("TODO", "TBD")
 instructions = {"AGENTS.md", "AGENT.local.md", "CLAUDE.md", "CLAUDE.local.md"}
-for name in sorted(changed_paths - {""}):
-    relative = pathlib.Path(name)
-    path = root / relative
-    if path.suffix.lower() != ".md" or not path.is_file():
-        continue
+for relative, text in changed_markdown():
     pi_markdown = relative.is_relative_to(pi_root) and (
         relative.relative_to(pi_root).parts[0] in {"agents", "skills", "prompts"}
-        or path.name in instructions
+        or relative.name in instructions
     )
-    for number, line in enumerate(path.read_text().splitlines(), 1):
+    for number, line in enumerate(text.splitlines(), 1):
         if len(line) > 80:
             errors.append(f"{relative}:{number}: line exceeds 80 characters")
         if pi_markdown and any(marker in line for marker in markers):

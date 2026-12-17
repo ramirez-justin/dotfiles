@@ -90,6 +90,14 @@ separate and independent.
 - Brief each delegate with a bounded outcome, the evidence so far, constraints,
   and a clear finish condition. Use one writer for approved changes.
 - Pick roles and model defaults from the configured agent definitions.
+- Use Oracle for consequential decisions or assumptions worth challenging, not
+  general research. Pass `max_turns: 10` for a focused decision or `30` when
+  deeper investigation is needed. Brief it on the decision, verified evidence,
+  and the uncertainty that could change the recommendation. Leave full context
+  inheritance off by default. Answer material clarifications from evidence;
+  ask the user only for decisions or facts you cannot supply. If Oracle hits
+  its limit, resume with a small explicit budget only for an unfinished check
+  that could change the decision.
 - Keep correctness and simplicity reviews independent. Reuse existing evidence
   unless something changed.
 - You stay accountable for scope, approvals, the actual diff, and what you

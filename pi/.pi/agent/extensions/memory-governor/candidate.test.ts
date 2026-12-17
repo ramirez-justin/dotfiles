@@ -25,6 +25,15 @@ describe("candidate detection", () => {
 		expect(detectMemoryCandidate("I prefer concise answers.")?.autoWrite).toBe(
 			false,
 		);
+		for (const text of [
+			"Remember Prefer concise answers.",
+			"remember to prefer concise answers.",
+		]) {
+			expect(detectMemoryCandidate(text)?.autoWrite).not.toBe(true);
+		}
+		const padded = detectMemoryCandidate("  remember: Prefer concise answers.");
+		expect(padded?.autoWrite).toBe(true);
+		expect(padded?.content).toBe("Prefer concise answers.");
 	});
 
 	test("classifies explicit memory by scope", () => {
@@ -191,6 +200,11 @@ describe("explicit Remember content", () => {
 		["URL userinfo", `https://synthetic-user:${"test-only".repeat(3)}@example.invalid`],
 		["URL encoded userinfo", "https://synthetic-user:test%3Aonly@example.invalid"],
 		["Redis password-only URL", `redis://:${"test-only".repeat(3)}@example.invalid:6379`],
+		["AWS access key ID", `AKIA${"TESTONLY".repeat(2)}`],
+		["Slack token", `xoxb-${"0".repeat(12)}-${"TestOnly".repeat(3)}`],
+		["sk- key", `sk-${"TestOnlyKey".repeat(3)}`],
+		["sk_test_ key", `sk_test_${"TestOnly".repeat(3)}`],
+		["password phrasing", "the password is Synthetic-Only-9876"],
 		...(["ghp_", "gho_", "ghu_", "ghs_", "ghr_"] as const).map((prefix) => [
 			prefix,
 			`${prefix}${"TestOnly".repeat(4)}1234`,
@@ -230,6 +244,10 @@ describe("explicit Remember content", () => {
 			"Send notifications to synthetic-user@example.invalid.",
 			"Use https://example.invalid/docs for reference.",
 			"Use ssh://git@example.invalid/team/repo.git for cloning.",
+			"The AKIA prefix identifies AWS access key IDs.",
+			"Slack bot tokens start with xoxb- and rotate on reinstall.",
+			"The password is required at login.",
+			"Keep sk-learn pinned in the notebook environment.",
 		]) {
 			expect(shouldRejectMemory(content, "", { explicit: true })).toBeUndefined();
 		}

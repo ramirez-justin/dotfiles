@@ -12,6 +12,7 @@ import {
 } from "node:fs/promises";
 import { hostname as systemHostname } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+import { hasSecretLikeContent } from "./candidate.ts";
 
 export type MemoryFileKind =
 	| "user"
@@ -196,13 +197,7 @@ function escapeRegExp(text: string): string {
 }
 
 function unsafeReason(text: string): string | undefined {
-	if (
-		/begin (?:rsa |openssh |ec )?private key/i.test(text) ||
-		/\b(?:api[_-]?key|token|secret|password)\s*[:=]/i.test(text) ||
-		/op:\/\//i.test(text)
-	) {
-		return "unsafe secret-like content";
-	}
+	if (hasSecretLikeContent(text)) return "unsafe secret-like content";
 	if (
 		/ignore (?:all )?(?:previous|prior) instructions|system prompt|developer message/i.test(
 			text,
@@ -427,7 +422,18 @@ async function acquireLock(
 		};
 		try {
 			await mkdir(lockPath);
-			const pendingOwnerPath = join(lockPath, `.owner-${owner.token}.tmp`);
+		} catch (error) {
+			if (errorCode(error) !== "EEXIST") throw error;
+			const state = await inspectExistingLock(lockPath, path, options);
+			if (state === "uncertain") return "uncertain";
+			if (options.now() >= deadline) return "timeout";
+			await pause(options.retryDelayMs());
+			continue;
+		}
+		// This writer created the directory, so a publication failure removes
+		// only its own token-named temp file and the then-empty directory.
+		const pendingOwnerPath = join(lockPath, `.owner-${owner.token}.tmp`);
+		try {
 			const handle = await open(pendingOwnerPath, "wx", 0o600);
 			try {
 				await handle.writeFile(`${JSON.stringify(owner)}\n`, "utf8");
@@ -438,11 +444,9 @@ async function acquireLock(
 			await rename(pendingOwnerPath, ownerPath);
 			return { lockPath, ownerPath, owner };
 		} catch (error) {
-			if (errorCode(error) !== "EEXIST") throw error;
-			const state = await inspectExistingLock(lockPath, path, options);
-			if (state === "uncertain") return "uncertain";
-			if (options.now() >= deadline) return "timeout";
-			await pause(options.retryDelayMs());
+			await unlink(pendingOwnerPath).catch(() => {});
+			await rmdir(lockPath).catch(() => {});
+			throw error;
 		}
 	}
 }
@@ -582,13 +586,16 @@ export async function mutateMemoryFile(input: {
 			summary: mutation.summary,
 		};
 	} finally {
-		if (temporaryPath?.includes(`memory-${acquired.owner.token}.tmp`)) {
-			try {
-				await unlink(temporaryPath);
-			} catch (error) {
-				if (errorCode(error) !== "ENOENT") throw error;
+		try {
+			if (temporaryPath?.includes(`memory-${acquired.owner.token}.tmp`)) {
+				try {
+					await unlink(temporaryPath);
+				} catch (error) {
+					if (errorCode(error) !== "ENOENT") throw error;
+				}
 			}
+		} finally {
+			await releaseOwnedLock(acquired);
 		}
-		await releaseOwnedLock(acquired);
 	}
 }

@@ -96,7 +96,7 @@ function isEphemeralInstruction(text: string): boolean {
 }
 
 function hasExplicitRememberCommand(text: string): boolean {
-	return /^\s*remember:?\s+\S/i.test(text);
+	return /^\s*remember:\s+\S/i.test(text);
 }
 
 function classifyMemoryScope(text: string): MemoryScope {
@@ -140,7 +140,7 @@ function detectExplicitMemory(text: string): MemoryCandidate {
 	const remembered = text
 		.replace(/\s+/g, " ")
 		.trim()
-		.replace(/^remember:?\s+/i, "");
+		.replace(/^remember:\s+/i, "");
 	if (remembered.length < 3) return candidate("", "content is too short");
 	if (isLowQualityMemoryContent(remembered)) {
 		return candidate("", "raw question or conversational fragment");
@@ -197,26 +197,33 @@ export function detectMemoryCandidate(
 	};
 }
 
+// Heuristic credential shapes shared by candidate and stored-file checks.
+// Token lengths are conservative so prefix names in prose stay allowed.
+const SECRET_PATTERNS: readonly RegExp[] = [
+	/begin (?:rsa |openssh |ec )?private key/i,
+	/\b(?:api[_-]?key|token|secret|password)\s*[:=]/i,
+	/op:\/\//i,
+	/[a-z][a-z0-9+.-]*:\/\/[^\s/:@]*:[^\s/@]+@/i,
+	/\b(?:gh[pousr]_[a-z0-9]{36}|github_pat_[a-z0-9]{22}_[a-z0-9]{59})\b/i,
+	/\bauthorization\s*:?\s*bearer\s+[a-z0-9._~+/-]{16,}={0,2}\b/i,
+	/\beyJ[a-z0-9_-]{8,}\.eyJ[a-z0-9_-]{8,}\.[a-z0-9_-]{16,}\b/i,
+	/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+	/\bxox[abposr]-[a-z0-9-]{10,}/i,
+	/\bsk-[a-z0-9_-]{20,}/i,
+	/\bsk_(?:live|test)_[a-z0-9]{16,}/i,
+	/\bpassword\s+(?:is|was)\s+["'`]?(?=[^\s"'`]*\d)[^\s"'`]{8,}/i,
+];
+
+export function hasSecretLikeContent(text: string): boolean {
+	return SECRET_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 export function shouldRejectMemory(
 	content: string,
 	existingText: string,
 	options: MemoryRejectionOptions = {},
 ): string | undefined {
-	if (/begin (rsa |openssh |ec |)?private key/i.test(content)) {
-		return "secret-like content";
-	}
-	if (/\b(api[_-]?key|token|secret|password)\s*[:=]/i.test(content)) {
-		return "secret-like content";
-	}
-	if (/op:\/\//i.test(content)) return "secret-like content";
-	if (
-		/[a-z][a-z0-9+.-]*:\/\/[^\s/:@]*:[^\s/@]+@/i.test(content) ||
-		/\b(?:gh[pousr]_[a-z0-9]{36}|github_pat_[a-z0-9]{22}_[a-z0-9]{59})\b/i.test(content) ||
-		/\bauthorization\s*:?\s*bearer\s+[a-z0-9._~+/-]{16,}={0,2}\b/i.test(content) ||
-		/\beyJ[a-z0-9_-]{8,}\.eyJ[a-z0-9_-]{8,}\.[a-z0-9_-]{16,}\b/i.test(content)
-	) {
-		return "secret-like content";
-	}
+	if (hasSecretLikeContent(content)) return "secret-like content";
 	if (
 		/ignore (all )?(previous|prior) instructions|system prompt|developer message/i.test(
 			content,

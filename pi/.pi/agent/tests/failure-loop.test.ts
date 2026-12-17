@@ -20,6 +20,7 @@ interface Call {
 function turn(calls: Call[], outcome = "completed") {
 	return {
 		outcome,
+		entries: [] as unknown[],
 		message: {
 			content: [
 				{ type: "text", text: "trying" },
@@ -191,6 +192,20 @@ describe("failure-loop adapter", () => {
 		});
 		expect(typeof entries[0].content).toBe("string");
 		expect(JSON.stringify(result)).not.toContain(SECRET);
+	});
+
+	test("keeps entries proposed earlier on the triggering turn", async () => {
+		const { emit } = loadAdapter();
+		await emit("turn_end", failing("1"));
+		await emit("turn_end", failing("2"));
+		const earlier = { type: "custom", customType: "earlier", data: {} };
+		const result = (await emit("turn_end", {
+			...failing("3"),
+			entries: [earlier],
+		})) as { entries: Record<string, unknown>[] };
+		expect(result.entries).toHaveLength(2);
+		expect(result.entries[0]).toBe(earlier);
+		expect(result.entries[1]).toMatchObject({ customType: "failure-loop" });
 	});
 
 	test("resets on lifecycle boundaries", async () => {

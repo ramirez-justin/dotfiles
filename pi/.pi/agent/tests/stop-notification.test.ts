@@ -1,5 +1,35 @@
-import { describe, expect, test } from "bun:test";
-import { startsAuthCommand } from "../extensions/stop-notification.ts";
+import { describe, expect, spyOn, test } from "bun:test";
+import * as childProcess from "node:child_process";
+import stopNotification, { startsAuthCommand } from "../extensions/stop-notification.ts";
+
+describe("stop notification", () => {
+	test("waits for settlement and stays silent outside the TUI", async () => {
+		const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
+		stopNotification({
+			on: (name: string, handler: (event: unknown, ctx: unknown) => unknown) =>
+				handlers.set(name, handler),
+		} as never);
+		expect([...handlers.keys()].sort()).toEqual([
+			"agent_settled",
+			"tool_execution_start",
+		]);
+		// Never runs a real sound or notification: the spy replaces execFile.
+		const execFile = spyOn(childProcess, "execFile").mockImplementation(
+			(() => undefined) as never,
+		);
+		try {
+			for (const mode of ["print", "json", "rpc"]) {
+				await handlers.get("agent_settled")?.(
+					{ type: "agent_settled", aborted: false },
+					{ mode },
+				);
+			}
+			expect(execFile).not.toHaveBeenCalled();
+		} finally {
+			execFile.mockRestore();
+		}
+	});
+});
 
 describe("auth command sound", () => {
 	test("recognizes agent-initiated AWS and 1Password commands", () => {

@@ -18,8 +18,10 @@ export default function failureLoop(pi: ExtensionAPI) {
 	pi.on("session_compact", reset);
 	pi.on("turn_end", (event) => {
 		if (!detector.observe(event)) return;
+		// Returned entries replace the turn's proposals, so keep earlier ones.
 		return {
 			entries: [
+				...event.entries,
 				{
 					type: "custom_message",
 					customType: "failure-loop",

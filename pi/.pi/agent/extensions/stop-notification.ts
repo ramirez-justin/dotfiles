@@ -20,7 +20,10 @@ export default function (pi: ExtensionAPI) {
 		execFile("afplay", ["-v", "0.2", AUTH_SOUND], () => {});
 	});
 
-	pi.on("agent_end", async () => {
+	// Settled means no retry, compaction, or queued continuation follows.
+	// Only the interactive TUI notifies; print-mode children stay silent.
+	pi.on("agent_settled", async (_event, ctx) => {
+		if (ctx?.mode !== "tui") return;
 		execFile("afplay", [BOOP_SOUND], { windowsHide: true }, () => {});
 		execFile(
 			"osascript",

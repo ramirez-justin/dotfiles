@@ -52,6 +52,7 @@ let modelRuntime: Awaited<ReturnType<Sdk["ModelRuntime"]["create"]>>;
 
 interface Request {
 	kind: "summary" | "handoff" | "main";
+	system: string;
 	text: string;
 	messages: { role: string; text: string; toolsAdded: number }[];
 }
@@ -75,7 +76,12 @@ function respond(context: { messages: Record<string, unknown>[] }) {
 	const text = JSON.stringify(messages);
 	const declared = messages.reduce((sum, message) => sum + message.toolsAdded, 0);
 	const kind = declared > 0 ? "main" : sideKind;
-	requests.push({ kind, text, messages });
+	// The transcript keeps earlier system messages; the latest one carries
+	// the current prompt sections for this request.
+	const system = JSON.stringify(
+		context.messages.findLast((message) => message.role === "system") ?? null,
+	);
+	requests.push({ kind, system, text, messages });
 	if (kind === "summary") return fauxAssistantMessage("FAUX-SUMMARY of old work");
 	if (kind === "handoff") {
 		const reply = handoffReply();
@@ -178,10 +184,11 @@ afterAll(() => {
 	rmSync(root, { recursive: true, force: true });
 });
 
-async function plainSession(modelId: string) {
+async function plainSession(modelId: string, additionalExtensionPaths: string[] = []) {
 	const resourceLoader = new sdk.DefaultResourceLoader({
 		cwd: project,
 		agentDir,
+		additionalExtensionPaths,
 		noSkills: true,
 		noPromptTemplates: true,
 		noThemes: true,
@@ -201,6 +208,26 @@ async function plainSession(modelId: string) {
 	await session.bindExtensions({});
 	return session;
 }
+
+describe("native Cortex routing hint", () => {
+	test("puts the hint in the system prompt without a custom message", async () => {
+		const HINT = "Prefer the cortex-code skill";
+		const session = await plainSession("parent", [
+			join(AGENT_SOURCE, "extensions", "cortex-code.ts"),
+		]);
+		const start = requests.length;
+		await session.prompt("Which Snowflake warehouse is the default?");
+		await session.prompt("Summarize the plain notes.");
+		const [matching, plain] = requests.slice(start);
+		expect(requests.length - start).toBe(2);
+		expect(matching.system).toContain(HINT);
+		const conversation = matching.messages.filter((message) => message.role !== "system");
+		expect(JSON.stringify(conversation)).not.toContain(HINT);
+		expect(plain.system).not.toContain(HINT);
+		expect(JSON.stringify(session.messages)).not.toContain("cortex-code-routing-hint");
+		session.dispose();
+	});
+});
 
 describe("native compaction", () => {
 	test("compacts in place between a tool batch and the next request", async () => {
@@ -566,8 +593,28 @@ describe("native handoff and subagents", () => {
 		const parent = runtime.session.sessionFile;
 		const parentId = runtime.session.sessionId;
 		const mainBefore = requests.filter((request) => request.kind === "main").length;
+		// A virtual selection must be routed to the local faux model.
+		let routed = 0;
+		modelRuntime.registerVirtualModel({
+			provider: "fixture",
+			id: "virtual",
+			name: "virtual",
+			route: () => {
+				routed += 1;
+				return {
+					model: modelRuntime.getModel("fixture", "parent") as never,
+					thinkingLevel: "off",
+				};
+			},
+		});
+		await runtime.session.setModel(modelRuntime.getModel("fixture", "virtual") as never);
 		const start = handoffRequests().length;
-		await runtime.session.prompt("/handoff implement the next step");
+		try {
+			await runtime.session.prompt("/handoff implement the next step");
+		} finally {
+			modelRuntime.unregisterVirtualModel("fixture", "virtual");
+		}
+		expect(routed).toBe(1);
 		const sent = handoffRequests().slice(start);
 		expect(sent).toHaveLength(1);
 		expect(sent[0].messages.every((message) => message.toolsAdded === 0)).toBe(true);

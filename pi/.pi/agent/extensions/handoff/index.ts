@@ -113,11 +113,14 @@ export default function handoff(pi: ExtensionAPI) {
 					],
 					timestamp: Date.now(),
 				};
-				const response = await ctx.modelRegistry.complete(
-					model,
-					{ systemPrompt: SYSTEM_PROMPT, messages: [userMessage] },
-					{ signal: loader.signal, cacheRetention: "none", sessionId: uuidv7() },
-				);
+				// streamSimple routes a virtual selection; complete does not.
+				const response = await ctx.modelRegistry
+					.streamSimple(
+						model,
+						{ systemPrompt: SYSTEM_PROMPT, messages: [userMessage] },
+						{ signal: loader.signal, cacheRetention: "none", sessionId: uuidv7() },
+					)
+					.result();
 				if (response.stopReason === "aborted") return null;
 				if (response.stopReason !== "stop") return false;
 				const text = response.content

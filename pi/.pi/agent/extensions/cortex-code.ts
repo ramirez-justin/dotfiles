@@ -277,15 +277,11 @@ export default function cortexCodeExtension(pi: ExtensionAPI) {
 			return;
 		}
 
-		return {
-			message: {
-				customType: "cortex-code-routing-hint",
-				content:
-					"Snowflake/Cortex intent detected. Prefer the cortex-code skill and the " +
-					"cortex_run tool for Snowflake work. Use RO for read-only requests and " +
-					"ask before RW mutations.",
-				display: false,
-			},
-		};
+		// A per-turn system prompt guideline, not a persisted session message.
+		(event.systemPromptOptions.promptGuidelines ??= []).push(
+			"Snowflake/Cortex intent detected. Prefer the cortex-code skill and the " +
+				"cortex_run tool for Snowflake work. Use RO for read-only requests and " +
+				"ask before RW mutations.",
+		);
 	});
 }

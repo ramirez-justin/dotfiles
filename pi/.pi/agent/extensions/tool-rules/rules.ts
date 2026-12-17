@@ -76,7 +76,7 @@ export const RULES: readonly Rule[] = [
 ];
 
 const NEEDS_ABSOLUTE_CWD =
-	"Terraform/Terragrunt plan/apply needs an explicit absolute cwd for this tool so the Snowflake scope can be checked; retry with an absolute cwd.";
+	"Terraform/Terragrunt plan/apply needs an explicit absolute cwd so the Snowflake scope can be checked; retry with a tool that accepts an absolute cwd.";
 
 // Documented path heuristic, not verified provider identity.
 function inSnowflakeScope(cwd: string) {
@@ -84,7 +84,11 @@ function inSnowflakeScope(cwd: string) {
 }
 
 const CONTEXT_EXECUTE = new Set(["ctx_execute", "context_mode_ctx_execute"]);
+// Installed context-mode batch: string commands, run in its own resolved
+// project worktree with no cwd parameter, so cwd always stays unknown.
+const CONTEXT_BATCH_STRINGS = "ctx_batch";
 const CONTEXT_BATCH = new Set([
+	CONTEXT_BATCH_STRINGS,
 	"ctx_batch_execute",
 	"context_mode_ctx_batch_execute",
 ]);
@@ -126,13 +130,18 @@ export function extractInvocation(
 	if (!Array.isArray(fields.commands) || fields.commands.length === 0) {
 		return MALFORMED;
 	}
+	const strings = toolName === CONTEXT_BATCH_STRINGS;
 	const commands: string[] = [];
 	for (const item of fields.commands) {
-		const command = item && typeof item === "object" ? item.command : undefined;
+		const command = strings
+			? item
+			: item && typeof item === "object"
+				? item.command
+				: undefined;
 		if (typeof command !== "string") return MALFORMED;
 		commands.push(command);
 	}
-	return { toolName, commands, cwd };
+	return { toolName, commands, cwd: strings ? undefined : cwd };
 }
 
 /** Classify every command first; any block wins over all confirms. */

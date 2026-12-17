@@ -246,6 +246,13 @@ describe("producer extraction", () => {
 				),
 			).toEqual({ toolName: name, commands: ["ls", "git diff"], cwd: undefined });
 		}
+		// The installed ctx_batch takes string commands and runs them in
+		// context-mode's own project worktree, so cwd stays unknown.
+		for (const cwd of [undefined, SCOPED]) {
+			expect(
+				extractInvocation("ctx_batch", { commands: ["ls"], queries: ["q"], cwd }, REPO),
+			).toEqual({ toolName: "ctx_batch", commands: ["ls"], cwd: undefined });
+		}
 	});
 
 	test("never resolves omitted, relative, or home-relative context cwd", () => {
@@ -309,6 +316,11 @@ describe("producer extraction", () => {
 			["ctx_batch_execute", { commands: [], cwd: {} }],
 			["ctx_batch_execute", { commands: [] }],
 			["context_mode_ctx_batch_execute", { commands: [], cwd: REPO }],
+			["ctx_batch", {}],
+			["ctx_batch", { commands: "ls" }],
+			["ctx_batch", { commands: [] }],
+			["ctx_batch", { commands: [5] }],
+			["ctx_batch", { commands: [{ label: "a", command: "ls" }] }],
 		];
 		for (const [name, input] of cases) {
 			expect({ name, input, out: extractInvocation(name, input, REPO) }).toEqual(
@@ -331,6 +343,18 @@ describe("producer extraction", () => {
 					"absolute cwd",
 				);
 			}
+		}
+		for (const cwd of [undefined, SCOPED, "/work/infra"]) {
+			const invocation = extractInvocation(
+				"ctx_batch",
+				{ commands: ["terraform plan"], queries: ["q"], cwd },
+				REPO,
+			);
+			if (!invocation || invocation === MALFORMED) throw new Error("ctx_batch");
+			const decision = classify(invocation);
+			expect(decision?.action === "block" && decision.reason).toContain(
+				"absolute cwd",
+			);
 		}
 		const outside = extractInvocation(
 			"ctx_execute",

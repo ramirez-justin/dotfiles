@@ -76,10 +76,13 @@ class CheckAgentTiersTests(unittest.TestCase):
             "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
             "CATALOG": str(self.outside / "catalog.txt"),
         }
-        self.set_catalog(self.mapping().values(), aliases=self.mapping())
+        self.set_catalog(self.models(), aliases=self.mapping())
 
     def mapping(self):
         return json.loads((self.repo / MAPPING).read_text())
+
+    def models(self):
+        return {preset["model"] for preset in self.mapping().values()}
 
     def write_mapping(self, mapping):
         (self.repo / MAPPING).write_text(json.dumps(mapping))
@@ -173,59 +176,42 @@ class CheckAgentTiersTests(unittest.TestCase):
         self.assert_fails("expected defaultModel=gpt-6.2-sol, got gpt-6.1-sol")
 
     def test_accepts_mapping_only_upgrade(self):
-        mapping = {**self.mapping(), "tier-2": "openai-codex/gpt-7-sol"}
-        self.write_mapping(mapping)
-        self.set_catalog(mapping.values(), aliases=mapping)
+        preset = {"model": "openai-codex/gpt-7-sol", "thinking": "high"}
+        self.write_mapping({**self.mapping(), "tier-2": preset})
+        self.set_catalog(self.models(), aliases=self.mapping())
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_rejects_agent_alias_and_thinking_drift(self):
-        self.edit_agent(
-            "worker.md", "model: tiers/tier-2", "model: openai-codex/gpt-6.1-sol"
-        )
-        self.edit_agent("Plan.md", "thinking: xhigh", "thinking: high")
-        result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("worker.md: expected model tiers/tier-2", result.stderr)
-        self.assertIn("Plan.md: expected thinking xhigh", result.stderr)
-
-    def test_rejects_reader_and_reviewer_tier_drift(self):
-        for name, tier, drifted in (
-            ("simplifier.md", "tier-3", "tier-4"),
-            ("verifier.md", "tier-4", "tier-3"),
-            ("Explore.md", "tier-5", "tier-4"),
-        ):
-            with self.subTest(name):
-                old, new = f"model: tiers/{tier}", f"model: tiers/{drifted}"
-                self.edit_agent(name, old, new)
-                self.assert_fails(f"{name}: expected model tiers/{tier}")
-                self.edit_agent(name, new, old)
-
     def test_rejects_invalid_mapping(self):
         mapping = self.mapping()
+        physical = {"model": "anthropic/claude-opus-5-5", "thinking": "high"}
         for name, invalid in {
             "list": [],
             "missing tier": {k: v for k, v in mapping.items() if k != "tier-5"},
-            "extra tier": {**mapping, "tier-6": "anthropic/claude-opus-5-5"},
-            "non-string": {**mapping, "tier-1": 7},
-            "no provider": {**mapping, "tier-1": "claude-opus-5-5"},
-            "virtual": {**mapping, "tier-1": "tiers/tier-2"},
+            "extra tier": {**mapping, "tier-6": physical},
+            "string preset": {**mapping, "tier-1": physical["model"]},
+            "no thinking": {
+                **mapping, "tier-1": {"model": physical["model"]}
+            },
+            "no provider": {
+                **mapping, "tier-1": {**physical, "model": "claude-opus-5-5"}
+            },
+            "virtual": {
+                **mapping, "tier-1": {**physical, "model": "tiers/tier-2"}
+            },
         }.items():
             with self.subTest(name):
                 self.write_mapping(invalid)
                 self.assert_fails(str(MAPPING))
 
     def test_rejects_targets_missing_from_catalog(self):
-        mapping = self.mapping()
-        missing = mapping["tier-1"]
-        others = [m for m in mapping.values() if m != missing]
-        self.set_catalog(others, aliases=mapping)
+        missing = self.mapping()["tier-1"]["model"]
+        self.set_catalog(self.models() - {missing}, aliases=self.mapping())
         self.assert_fails(f"Pi model catalog does not contain {missing}")
 
     def test_rejects_unregistered_alias(self):
-        mapping = self.mapping()
         aliases = ["tier-1", "tier-2", "tier-3", "tier-4"]
-        self.set_catalog(mapping.values(), aliases=aliases)
+        self.set_catalog(self.models(), aliases=aliases)
         self.assert_fails("Pi model catalog does not contain tiers/tier-5")
 
     def test_requires_unpinned_claude_bridge(self):

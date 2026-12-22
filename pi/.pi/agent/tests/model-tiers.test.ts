@@ -87,7 +87,9 @@ type Sdk = typeof import("@earendil-works/pi-coding-agent");
 type Ai = typeof import("@earendil-works/pi-ai");
 let sdk: Sdk;
 let ai: Ai;
-const requests: { model: string; reasoning?: string }[] = [];
+const requests: string[] = [];
+
+const preset = (model: string, thinking = "high") => ({ model, thinking });
 
 function writeMapping(mapping: unknown) {
 	writeFileSync(fixtureMapping, JSON.stringify(mapping));
@@ -97,11 +99,11 @@ type Respond = (messages: { role: string; content: unknown }[]) => unknown;
 
 async function createParent(respond?: Respond) {
 	const { createFauxCore, fauxAssistantMessage } = ai;
-	const ids = ["parent", "model-1", "model-2", "model-3", "model-4", "model-5"];
+	const ids = ["parent", "model-1", "model-2", "model-3"];
 	const faux = createFauxCore({ api: "fixture-api", provider: "fixture" });
 	faux.setResponses(
 		Array.from({ length: 50 }, () => (context, options, _state, model) => {
-			requests.push({ model: model.id, reasoning: options?.reasoning });
+			requests.push(`${model.provider}/${model.id}:${options?.reasoning}`);
 			return (respond?.(context.messages) ??
 				fauxAssistantMessage("fixture response")) as never;
 		}),
@@ -224,51 +226,52 @@ describe("model tier aliases", () => {
 		]);
 	});
 
-	test("route to the mapped model with every thinking level unchanged", async () => {
-		writeMapping({ "tier-1": "fixture/model-1", "tier-2": "fixture/model-2" });
+	test("route to the preset model and effort whatever the caller asks", async () => {
+		// Two tiers may share a physical model and differ only in effort.
+		writeMapping({
+			"tier-1": preset("fixture/model-1", "max"),
+			"tier-2": preset("fixture/model-1", "low"),
+		});
 		const { session, modelRuntime } = await createParent();
 		try {
-			const tier = modelRuntime.getModel("tiers", "tier-1");
-			expect(tier?.name).toBe("Tier 1");
-			for (const level of THINKING) {
-				expect(await route(modelRuntime, "tier-1", level)).toBe(
-					`fixture/model-1:${level}`,
-				);
+			for (const [tier, name, thinking] of [
+				["tier-1", "Tier 1 (model-1 / max)", "max"],
+				["tier-2", "Tier 2 (model-1 / low)", "low"],
+			] as const) {
+				const model = modelRuntime.getModel("tiers", tier);
+				if (!model) throw new Error(`tiers/${tier} is not registered`);
+				expect(model.name).toBe(name);
+				expect(ai.getSupportedThinkingLevels(model)).toEqual([thinking]);
+				for (const level of THINKING) {
+					expect(await route(modelRuntime, tier, level)).toBe(
+						`fixture/model-1:${thinking}`,
+					);
+				}
 			}
-			expect(await route(modelRuntime, "tier-2", "xhigh")).toBe(
-				"fixture/model-2:xhigh",
-			);
 		} finally {
 			session.dispose();
 		}
 	});
 
 	test("apply a mapping-only upgrade on reload", async () => {
-		writeMapping({ "tier-1": "fixture/model-1" });
+		writeMapping({ "tier-1": preset("fixture/model-1") });
 		const { session, modelRuntime } = await createParent();
 		try {
 			expect(await route(modelRuntime, "tier-1")).toBe("fixture/model-1:high");
-			writeMapping({ "tier-1": "fixture/model-3" });
+			writeMapping({ "tier-1": preset("fixture/model-3", "low") });
 			await session.reload();
-			expect(await route(modelRuntime, "tier-1")).toBe("fixture/model-3:high");
+			expect(await route(modelRuntime, "tier-1")).toBe("fixture/model-3:low");
 		} finally {
 			session.dispose();
 		}
 	});
 
-	test("reject missing and virtual targets instead of falling back", async () => {
-		writeMapping({
-			"tier-1": "fixture/missing",
-			"tier-2": "tiers/tier-3",
-			"tier-3": "fixture/model-3",
-		});
+	test("reject a missing target instead of falling back", async () => {
+		writeMapping({ "tier-1": preset("fixture/missing") });
 		const { session, modelRuntime } = await createParent();
 		try {
 			await expect(route(modelRuntime, "tier-1")).rejects.toThrow(
 				"fixture/missing",
-			);
-			await expect(route(modelRuntime, "tier-2")).rejects.toThrow(
-				"not a physical model",
 			);
 		} finally {
 			session.dispose();
@@ -276,20 +279,24 @@ describe("model tier aliases", () => {
 	});
 
 	test("report an invalid mapping instead of registering aliases", async () => {
-		for (const mapping of [
-			[],
-			{},
-			{ "tier-1": 7 },
-			{ "tier-1": "no-provider" },
-			{ "tier-1": "fixture/" },
-			{ tier: "fixture/model-1" },
-		]) {
+		for (const [mapping, message] of [
+			[[], "expected tier-N entries"],
+			[{}, "expected tier-N entries"],
+			[{ "tier-1": null }, "tier-1 must"],
+			[{ "tier-1": "fixture/model-1" }, "tier-1 must"],
+			[{ "tier-1": preset("no-provider") }, "tier-1 must"],
+			[{ "tier-1": preset("fixture/") }, "tier-1 must"],
+			[{ "tier-1": preset("tiers/tier-2") }, "tier-1 must"],
+			[{ "tier-1": { model: "fixture/model-1" } }, "tier-1 must"],
+			[{ "tier-1": preset("fixture/model-1", "extreme") }, "tier-1 must"],
+			[{ tier: preset("fixture/model-1") }, "tier must"],
+		] as const) {
 			writeMapping(mapping);
 			const { session, modelRuntime } = await createParent();
 			try {
 				const { errors } = session.resourceLoader.getExtensions();
 				expect(errors.map((error) => error.error).join("\n")).toContain(
-					"model-tiers.json",
+					`model-tiers.json: ${message}`,
 				);
 				expect(modelRuntime.getModels("tiers")).toEqual([]);
 			} finally {
@@ -298,19 +305,23 @@ describe("model tier aliases", () => {
 		}
 	});
 
-	test("dispatch every agent through its tier, isolating extensions", async () => {
-		writeMapping({
-			"tier-1": "fixture/model-1",
-			"tier-2": "fixture/model-2",
-			"tier-3": "fixture/model-3",
-			"tier-4": "fixture/model-4",
-			"tier-5": "fixture/model-5",
-		});
+	test("dispatch every agent through its alias, isolating extensions", async () => {
+		// Distinct efforts, none matching the parent's, identify each preset.
+		const fixture = {
+			"tier-1": preset("fixture/model-1", "max"),
+			"tier-2": preset("fixture/model-1", "xhigh"),
+			"tier-3": preset("fixture/model-2", "high"),
+			"tier-4": preset("fixture/model-2", "low"),
+			"tier-5": preset("fixture/model-3", "minimal"),
+		};
+		const aliases = new Map(
+			Object.entries(fixture).map(([tier, value]) => [`tiers/${tier}`, value]),
+		);
+		writeMapping(fixture);
 		const runner = await import(join(SUBAGENTS, "src/agent-runner.ts"));
 		const types = await import(join(SUBAGENTS, "src/agent-types.ts"));
 		const custom = await import(join(SUBAGENTS, "src/custom-agents.ts"));
 		const invocation = await import(join(SUBAGENTS, "src/invocation-config.ts"));
-		const resolver = await import(join(SUBAGENTS, "src/model-resolver.ts"));
 		const agents = custom.loadCustomAgents(project, true);
 		types.registerAgents(agents);
 		const { session, modelRuntime, pi, ctx } = await createParent();
@@ -323,28 +334,18 @@ describe("model tier aliases", () => {
 			expect(agents.size).toBe(10);
 			for (const [name, config] of agents) {
 				const resolved = invocation.resolveAgentInvocationConfig(config, {});
-				const model = resolver.resolveModel(
-					resolved.modelInput,
-					(ctx as { modelRegistry: unknown }).modelRegistry,
-				);
-				expect(typeof model).not.toBe("string");
-				expect(`${model.provider}/${model.id}`).toBe(config.model);
+				const expected = aliases.get(resolved.modelInput);
+				expect(expected, `${name}: ${resolved.modelInput}`).toBeDefined();
 				requests.length = 0;
+				// No model option: the runner resolves the agent's configured alias.
 				const result = await runner.runAgent(ctx, name, "Reply briefly.", {
 					pi,
-					model,
-					thinkingLevel: resolved.thinking,
 					isolated: resolved.isolated,
 				});
 				children.push(result.session);
-				const tier = config.model.replace("tiers/", "");
-				expect(requests).toEqual([
-					{
-						model: `model-${tier.replace("tier-", "")}`,
-						reasoning: config.thinking,
-					},
+				expect(requests, name).toEqual([
+					`${expected?.model}:${expected?.thinking}`,
 				]);
-				expect(result.session.model?.provider).toBe("tiers");
 				if (resolved.isolated) {
 					const loaded = result.session.resourceLoader.getExtensions();
 					expect(loaded.extensions).toEqual([]);
@@ -361,7 +362,7 @@ describe("model tier aliases", () => {
 			}
 			expect(isolated.sort()).toEqual(["AdvancedPlan", "simplifier"]);
 			for (const child of children.splice(0)) child.dispose();
-			expect(await route(modelRuntime, "tier-1", "max")).toBe(
+			expect(await route(modelRuntime, "tier-1")).toBe(
 				"fixture/model-1:max",
 			);
 		} finally {
@@ -382,15 +383,13 @@ describe("bounded reader contracts", () => {
 		return agent;
 	}
 
-	for (const [name, tier, turns] of [
-		["verifier", "tier-4", 16],
-		["Explore", "tier-5", 12],
+	for (const [name, turns] of [
+		["verifier", 16],
+		["Explore", 12],
 	] as const) {
-		test(`${name} keeps its model, effort, tools and pinned turn limit`, async () => {
+		test(`${name} keeps its tools and pinned turn limit`, async () => {
 			const agent = await loadReader(name);
 			const invocation = await import(join(SUBAGENTS, "src/invocation-config.ts"));
-			expect(agent.model).toBe(`tiers/${tier}`);
-			expect(agent.thinking).toBe("max");
 			expect(agent.maxTurns).toBe(turns);
 			expect(agent.builtinToolNames.sort()).toEqual([
 				"bash", "find", "grep", "read",
@@ -530,7 +529,7 @@ describe("simplifier review contract", () => {
 	});
 
 	test("a run steered at the pinned limit is reported as steered", async () => {
-		writeMapping({ "tier-3": "fixture/model-3" });
+		writeMapping({ "tier-3": preset("fixture/model-3", "max") });
 		const { fauxAssistantMessage, fauxToolCall } = ai;
 		const harmless = join(project, "harmless.txt");
 		writeFileSync(harmless, "harmless\n");

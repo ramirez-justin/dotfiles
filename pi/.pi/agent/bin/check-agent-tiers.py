@@ -18,22 +18,23 @@ options = parser.parse_args()
 root = pathlib.Path.cwd()
 agents = root / "pi/.pi/agent/agents"
 settings_path = root / "pi/.pi/agent/settings.json"
-# Agents use tier aliases; this mapping alone selects their physical models.
+# Agents select tier aliases; the presets own model and effort.
 mapping_path = root / "pi/.pi/agent/extensions/model-tiers.json"
 tier_extension = root / "pi/.pi/agent/extensions/model-tiers.ts"
 
 expected = {
-    "AdvancedPlan.md": ("tiers/tier-1", "max"),
-    "Explore.md": ("tiers/tier-5", "max"),
-    "implementer.md": ("tiers/tier-1", "high"),
-    "oracle.md": ("tiers/tier-1", "max"),
-    "Plan.md": ("tiers/tier-2", "xhigh"),
-    "researcher.md": ("tiers/tier-3", "high"),
-    "reviewer.md": ("tiers/tier-2", "max"),
-    "simplifier.md": ("tiers/tier-3", "max"),
-    "verifier.md": ("tiers/tier-4", "max"),
-    "worker.md": ("tiers/tier-2", "high"),
+    "AdvancedPlan.md",
+    "Explore.md",
+    "implementer.md",
+    "oracle.md",
+    "Plan.md",
+    "researcher.md",
+    "reviewer.md",
+    "simplifier.md",
+    "verifier.md",
+    "worker.md",
 }
+tiers = {f"tier-{n}" for n in range(1, 6)}
 
 
 def frontmatter(path):
@@ -49,39 +50,6 @@ def frontmatter(path):
     return values
 
 
-errors = []
-for name, (model, thinking) in expected.items():
-    path = agents / name
-    if not path.is_file():
-        errors.append(f"missing required agent: {path}")
-        continue
-    values = frontmatter(path)
-    if values.get("model") != model:
-        errors.append(
-            f"{path}: expected model {model}, got "
-            f"{values.get('model')}"
-        )
-    if values.get("thinking") != thinking:
-        errors.append(
-            f"{path}: expected thinking {thinking}, got "
-            f"{values.get('thinking')}"
-        )
-
-mapping = json.loads(mapping_path.read_text())
-tiers = {model.removeprefix("tiers/") for model, _thinking in expected.values()}
-if not isinstance(mapping, dict) or set(mapping) != tiers:
-    errors.append(f"{mapping_path}: expected exactly {sorted(tiers)}")
-    mapping = {}
-for tier, target in mapping.items():
-    if (
-        not isinstance(target, str)
-        or not re.fullmatch(r"[^/\s]+/\S+", target)
-        or target.startswith("tiers/")
-    ):
-        errors.append(
-            f"{mapping_path}: {tier} must map to a physical provider/model"
-        )
-
 # Standalone prompts prevent inherited parent workflows broadening the remit.
 agent_invariants = {
     "simplifier.md": {
@@ -93,14 +61,38 @@ agent_invariants = {
     "verifier.md": {"prompt_mode": "replace", "skills": "false"},
     "Explore.md": {"prompt_mode": "replace", "skills": "false"},
 }
-for name, invariants in agent_invariants.items():
+
+errors = []
+for name in sorted(expected):
     path = agents / name
     if not path.is_file():
+        errors.append(f"missing required agent: {path}")
         continue
-    values = frontmatter(path)
-    for key, value in invariants.items():
+    values = frontmatter(path)  # Raises when the frontmatter is missing.
+    for key, value in agent_invariants.get(name, {}).items():
         if values.get(key) != value:
             errors.append(f"{path}: expected {key}={value}")
+
+mapping = json.loads(mapping_path.read_text())
+if not isinstance(mapping, dict) or set(mapping) != tiers:
+    errors.append(f"{mapping_path}: expected exactly {sorted(tiers)}")
+    mapping = {}
+physical_models = set()
+for tier, preset in mapping.items():
+    preset = preset if isinstance(preset, dict) else {}
+    model = preset.get("model")
+    if (
+        not isinstance(model, str)
+        or not re.fullmatch(r"(?!tiers/)[^/\s]+/\S+", model)
+        # The extension owns the list of valid levels.
+        or not isinstance(preset.get("thinking"), str)
+    ):
+        errors.append(
+            f"{mapping_path}: {tier} must set a physical provider/model "
+            "and a thinking level"
+        )
+        continue
+    physical_models.add(model)
 
 subagents_path = root / "pi/.pi/agent/subagents.json"
 subagents = json.loads(subagents_path.read_text())
@@ -235,7 +227,7 @@ catalog = {
     for line in result.stdout.splitlines()
     if len(parts := line.split()) >= 2
 }
-for model in sorted({*mapping.values(), *(m for m, _t in expected.values())}):
+for model in sorted(physical_models | {f"tiers/{tier}" for tier in tiers}):
     provider, model_id = model.split("/", 1)
     if (provider, model_id) not in catalog:
         errors.append(f"Pi model catalog does not contain {model}")

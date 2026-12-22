@@ -1,9 +1,8 @@
 ---
 description: High-reasoning review agent for diffs, plans, and PRs.
-display_name: Reviewer (Tier 2)
+display_name: Reviewer
 tools: read, grep, find, bash
-model: tiers/tier-2
-thinking: max
+model: tiers/tier-3
 max_turns: 24
 prompt_mode: append
 ---

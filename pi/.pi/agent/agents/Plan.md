@@ -1,9 +1,8 @@
 ---
 description: High-reasoning implementation planning.
-display_name: Plan (Tier 2)
+display_name: Plan
 tools: read, grep, find, bash
 model: tiers/tier-2
-thinking: xhigh
 max_turns: 24
 prompt_mode: append
 ---

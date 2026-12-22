@@ -1,10 +1,9 @@
 ---
 name: AdvancedPlan
 description: Architecture planning for qualified, highly complex tasks.
-display_name: Advanced Plan (Tier 1)
+display_name: Advanced Plan
 tools: read, grep, find, bash
 model: tiers/tier-1
-thinking: max
 max_turns: 20
 isolated: true
 isolation: off

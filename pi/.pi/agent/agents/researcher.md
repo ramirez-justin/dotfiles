@@ -1,9 +1,8 @@
 ---
 description: Research agent for current external evidence.
-display_name: Researcher (Tier 3)
+display_name: Researcher
 tools: read, grep, find, bash
 model: tiers/tier-3
-thinking: high
 max_turns: 24
 prompt_mode: append
 ---

@@ -1,9 +1,8 @@
 ---
 description: Balanced single-writer implementation agent.
-display_name: Worker (Tier 2)
+display_name: Worker
 tools: read, grep, find, bash, edit, write
 model: tiers/tier-2
-thinking: high
 max_turns: 30
 prompt_mode: append
 ---

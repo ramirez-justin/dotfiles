@@ -2,15 +2,7 @@
 description: Create a concrete plan with the local Pi writing-plans workflow
 argument-hint: "<task/context>"
 ---
-Use the local `writing-plans` skill to create an implementation plan. If the
-codebase or affected subsystem is broad or unfamiliar, launch `Explore` first.
-Use `Plan` for a separate detailed planning pass when useful.
-
-Automatically use `AdvancedPlan` first when the task meets the escalation gate
-in the `writing-plans` skill. Give it a curated evidence brief, then give its
-architecture handoff to `Plan` for file-level expansion. Skip `Plan` if
-`AdvancedPlan` reports that architecture and sequencing cannot reasonably be
-separated. Do not ask the agents to repeat each other's work.
+Use the local `writing-plans` skill to create an implementation plan.
 
 Ask for approval only if it is not already established. Once an approved build
 request is ready, continue automatically with local `executing-plans`; never

@@ -387,12 +387,72 @@ class AgentWorkflowContract(unittest.TestCase):
             "orchestration",
             "skill-creation",
             "ai-docs-maintenance",
+            "self-assess",
         }
         for name in required:
             path = AGENT_ROOT / "skills" / name / "SKILL.md"
             frontmatter = parse_frontmatter(path)
             self.assertEqual(frontmatter.get("name"), name)
             self.assertTrue(frontmatter.get("description"))
+
+    def test_self_assess_is_explicit_independent_and_read_only(self) -> None:
+        path = AGENT_ROOT / "skills/self-assess/SKILL.md"
+        frontmatter = parse_frontmatter(path)
+        self.assertEqual(frontmatter.get("disable-model-invocation"), "true")
+        text = path.read_text()
+        self.assertIn("metadata:\n  status: experimental\n---", text)
+        self.assertNotIn("model:", text)
+        flat = normalized(text)
+        for phrase in (
+            "exactly one fresh Agent call",
+            "subagent_type: reviewer",
+            "inherit_context: false",
+            "isolated: true",
+            "run_in_background: false",
+            "nine-field [reviewer contract](../../agents/reviewer.md)",
+            "No invented snapshot identities",
+            "report the limitation and stop. Do not retry or self-grade.",
+            "at most one highest-value supported recommendation",
+            "Do not assign numeric scores.",
+            "Obtain separate approval before implementing",
+            "Remain read-only: no file edits, memory captures",
+        ):
+            self.assertIn(phrase, flat)
+        self.assertTrue((path.parent / "../../agents/reviewer.md").is_file())
+
+    def test_shared_skills_keep_personal_boundaries(self) -> None:
+        skills = AGENT_ROOT / "skills"
+
+        def read(name: str) -> str:
+            return normalized((skills / name / "SKILL.md").read_text())
+
+        docs = read("ai-docs-maintenance")
+        for phrase in (
+            "`.cursor/rules/**`",
+            "`.github/copilot-instructions.md`",
+            "SOFIA",
+            "remove obsolete",
+        ):
+            self.assertIn(phrase, docs)
+
+        orchestration = read("orchestration")
+        for phrase in ("blockedBy", "one worktree writer", "project-scoped"):
+            self.assertIn(phrase, orchestration)
+        self.assertNotIn("Babysitter", orchestration)
+
+        pr_review = read("reviewing-prs-with-verification")
+        self.assertIn(" ## Learn from review outcomes ", pr_review)
+        self.assertIn("`sofia-capture`", pr_review)
+
+        creation = read("skill-creation")
+        self.assertIn("loadSkillsFromDir", creation)
+        self.assertIn("mise run check", creation)
+        self.assertNotIn("check-instruction-unicode", creation)
+
+        self.assertIn("stay in the parent", read("notion"))
+
+        for path in skills.glob("*/SKILL.md"):
+            self.assertNotIn("memory-management", path.read_text(), path)
 
     def test_personal_instructions_and_memory_boundary(self) -> None:
         instructions = (AGENT_ROOT / "AGENTS.md").read_text()

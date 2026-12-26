@@ -53,5 +53,15 @@ A good skill:
 
 ## Validation
 
-Verify valid frontmatter, lowercase hyphenated naming, non-empty description,
-no placeholders, and links that resolve relative to the skill directory.
+Run from the dotfiles repository root:
+
+1. Confirm valid frontmatter, a portable lowercase hyphenated name matching
+   the directory, and a nonempty description.
+2. Confirm every relative link resolves from the skill directory.
+3. Inspect the draft for unresolved placeholders by meaning; do not reject
+   arbitrary marker substrings.
+4. Run `mise exec -- python3 pi/.pi/agent/tests/test_agent_workflow.py -v`
+   and extend its local-skill contract only for concrete new behavior.
+5. Smoke-test native loading through the installed Pi package with
+   `loadSkillsFromDir` on `pi/.pi/agent/skills`; require no diagnostics.
+6. Run `mise run check`.

@@ -94,6 +94,22 @@ Payload schema:
 - Multi-line range: add `"start_line": N, "start_side": "RIGHT"`.
 - Return `.html_url` from the response so the human can open the review.
 
+## Learn from review outcomes
+
+When review outcomes reveal durable lessons, route them through the existing
+`sofia-capture` workflow under its approval rules. Do not create a separate
+memory system or write externally without approval.
+
+Capture only:
+
+- recurring review findings that should change future behavior
+- verified repo-specific review caveats
+- reusable verification checks
+- stated preferences about responding to review comments
+
+Exclude raw review comments, unverified opinions, one-off task details,
+secrets, and branch state.
+
 ## Rationalizations to reject
 
 | Excuse | Reality |

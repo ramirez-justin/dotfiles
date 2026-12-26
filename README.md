@@ -159,18 +159,20 @@ git push
 
 ## Pi Agent Model Tiers
 
-Pi subagents in `pi/.pi/agent/agents/` select `tiers/tier-1` to `tiers/tier-4`
-plus a thinking level. `pi/.pi/agent/extensions/model-tiers.json` maps each tier
-to an exact physical LiteLLM model:
+Pi subagents in `pi/.pi/agent/agents/` select a `tiers/tier-N` preset alias and
+no thinking level. `pi/.pi/agent/extensions/model-tiers.json` fixes each
+preset's exact physical LiteLLM model and thinking effort; the preset effort
+replaces the caller's. All presets also appear in the model picker:
 
-| Tier | Model | Agents |
-|---|---|---|
-| 1 | `litellm/anthropic/claude-opus-5-5` | AdvancedPlan, oracle (max); implementer (high) |
-| 2 | `litellm/openai/gpt-6.1-sol` | Plan (xhigh); worker (high) |
-| 3 | `litellm/anthropic/claude-sonnet-5-5` | researcher (high); reviewer, simplifier, verifier (max) |
-| 4 | `litellm/openai/gpt-6-luna` | Explore (max) |
+| Tier | Model | Effort | Agents |
+|---|---|---|---|
+| 1 | `litellm/anthropic/claude-opus-5-5` | xhigh | AdvancedPlan, oracle |
+| 2 | `litellm/anthropic/claude-sonnet-5-5` | xhigh | Plan, implementer, worker |
+| 3 | `litellm/openai/gpt-6.1-sol` | max | researcher, reviewer, simplifier, verifier |
+| 4 | `litellm/openai/gpt-6.1-sol` | low | Explore |
+| 5 | `litellm/openai/gpt-6-luna` | max | selectable, no assigned role |
 
-- To change a tier's physical model, edit the mapping file, update this table
+- To change a preset's model or effort, edit the mapping file, update this table
   and the expected mapping in `test_agent_workflow.py` and
   `model-tiers.test.ts`, then run `mise run check-agent-tiers`. Run `/reload`
   or restart Pi before spawning agents.
@@ -182,8 +184,8 @@ to an exact physical LiteLLM model:
   the tier configuration before spawning agents.
 - Startup defaults in `settings.json` are unchanged; the parent still starts on
   `litellm/openai/gpt-6.1-sol`.
-- Pi clamps each agent's thinking level to the physical model. All four
-  current targets support every assigned level, including `max`.
+- Pi clamps a preset's effort to the physical model. The tracked catalog
+  supports every current preset effort; `test_agent_workflow.py` checks this.
 - `mise run check-agent-tiers` verifies the matrix offline.
 
 ## Pi Session Lifecycle

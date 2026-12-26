@@ -1,9 +1,8 @@
 ---
 description: High-reasoning decision and assumption reviewer.
-display_name: Oracle (Tier 1)
+display_name: Oracle
 tools: read, grep, find, bash
 model: tiers/tier-1
-thinking: max
 max_turns: 20
 prompt_mode: append
 ---

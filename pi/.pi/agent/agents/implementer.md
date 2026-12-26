@@ -1,9 +1,8 @@
 ---
-description: Tier 1 implementation agent for approved nontrivial work.
-display_name: Implementer (Tier 1)
+description: Implementation agent for approved nontrivial work.
+display_name: Implementer
 tools: read, grep, find, bash, edit, write
-model: tiers/tier-1
-thinking: high
+model: tiers/tier-2
 max_turns: 30
 prompt_mode: append
 ---

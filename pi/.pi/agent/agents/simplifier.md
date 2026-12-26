@@ -1,9 +1,8 @@
 ---
 description: Read-only Ponytail review for plans and diffs.
-display_name: Simplifier (Tier 3)
+display_name: Simplifier
 tools: read, grep, find
 model: tiers/tier-3
-thinking: max
 max_turns: 24
 isolated: true
 prompt_mode: replace

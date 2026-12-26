@@ -13,22 +13,6 @@
   "enableInstallTelemetry": false,
   "enableSkillCommands": true,
   "packages": [
-    {
-      "source": "git:https://github.com/obra/superpowers.git@v5.0.7",
-      "skills": [
-        "skills/brainstorming/**",
-        "skills/systematic-debugging/**",
-        "skills/test-driven-development/**",
-        "skills/verification-before-completion/**",
-        "skills/finishing-a-development-branch/**",
-        "skills/receiving-code-review/**",
-        "skills/requesting-code-review/**",
-        "skills/using-git-worktrees/**"
-      ],
-      "extensions": [],
-      "prompts": [],
-      "themes": []
-    },
     "npm:@zenobius/pi-rose-pine",
     "npm:pi-mcp-adapter",
     "npm:pi-powerline-footer",
@@ -53,5 +37,11 @@
     "{\"source\":\"npm:pi-powerline-footer\",\"scope\":\"user\"}": "0.22.0",
     "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
     "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3"
+  },
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
   }
 }

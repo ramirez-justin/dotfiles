@@ -12,6 +12,12 @@ procedures or agent definitions' model/reasoning defaults here.
   verified behavior, documented claims, and assumptions; report blockers.
 - Do not blindly accept the first proposed approach. Offer evidence-based
   pushback, alternatives, and trade-offs when appropriate.
+- Prefer the simplest tool that produces reliable evidence. Start with an
+  existing repo command or Bash for shell-native work. Use a dedicated tool
+  when it gives more accurate results, safer edits, or preserves a required
+  approval boundary. If a shell pipeline becomes hard to read or verify, use
+  a small TypeScript script. Keep one-off checks temporary; check them in
+  when they protect a real contract or are worth rerunning.
 
 ## Ponytail Simplicity Discipline
 
@@ -34,9 +40,7 @@ required validation, tests, or smoke checks.
 - Local `writing-plans`/`executing-plans` own formal planning, approval
   handoff, and execution; local prompts own review dispatch. Small, clear,
   low-risk edits may proceed directly with relevant checks; honor required,
-  requested, or started workflows and review gates. Upstream Superpowers
-  supplies engineering practices only: ignore execution-method menus,
-  `general-purpose` reviewer dispatch, and file-only review gates.
+  requested, or started workflows and review gates.
 - Meet design/plan approval gates in chat; no separate spec/plan file review
   required.
 - Only `ponytail-review` owns the `simplifier` checkpoint and its canonical
@@ -106,32 +110,17 @@ parallel when useful.
   ordinary automatic delegation; reserve `SubagentWorkflow` for explicit
   opt-in to a scripted workflow.
 
-### Architecture Planning Gate
-
-Automatically use `AdvancedPlan` when there is one impact signal plus two
-structural signals, or at least three structural signals:
-
-- Impact: production, data, security, compliance, significant cost, public
-  contract, hard-to-reverse change, or difficult rollback.
-- Structural: three or more systems/contracts; migration, backfill,
-  compatibility, cutover, or rollback; conflicting requirements or multiple
-  viable architectures; evidence spanning source, history, current docs, and
-  ownership boundaries.
-
-Gather missing evidence once with `Explore` or `researcher`, then give
-`AdvancedPlan` a curated brief with the qualifying signals. Use `Plan`
-afterward only for useful file-level expansion; skip it when architecture and
-sequencing are inseparable. Do not escalate for file count, prompt length, or
-thoroughness alone, or ask multiple agents to recreate the same plan.
+Follow the architecture-planning gate in the local `writing-plans` skill;
+it owns escalation thresholds and evidence handoff.
 
 ### Model Tiers
 
-Each agent's frontmatter selects a tier alias (`tiers/tier-1` to `tiers/tier-4`)
-and its thinking level. `extensions/model-tiers.json` maps each tier to a
-physical LiteLLM model; change model selection there, not in agent files or
-here. Update the expected mappings in both tier test suites and the README
-model table when changing a tier, then run `mise run check-agent-tiers` and
-reload Pi before spawning agents.
+Each agent's frontmatter selects only a preset alias (`tiers/tier-N`).
+`extensions/model-tiers.json` fixes each preset's physical LiteLLM model and
+thinking effort; change both there, not in agent files or here. Update the
+expected presets in both tier test suites and the README table when changing
+a preset, then run `mise run check-agent-tiers` and reload Pi before spawning
+agents.
 
 Explicit per-call model overrides require a task-specific reason and do not
 change the default routing matrix. All models route through the `litellm`

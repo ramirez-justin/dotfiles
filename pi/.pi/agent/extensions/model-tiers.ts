@@ -5,10 +5,11 @@ import type {
 	ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 
-// Agents select tiers/tier-N; model-tiers.json maps each tier to a physical
-// provider/model. Edit only that file to upgrade a tier, then /reload or
-// restart Pi. Requests keep the agent's thinking level; Pi clamps it to the
-// physical model and rejects targets that are missing, virtual, or unauthed.
+// tiers/tier-N are selectable presets used by agents and the model picker.
+// model-tiers.json fixes each one's physical provider/model and thinking level.
+// Edit only that file to change a preset, then /reload or restart Pi. The
+// preset's level replaces the caller's; Pi clamps it to the physical model and
+// rejects targets that are missing, virtual, or unauthed.
 
 const MAPPING = fileURLToPath(new URL("./model-tiers.json", import.meta.url));
 const THINKING_LEVELS = [
@@ -35,17 +36,22 @@ function readMapping() {
 	if (entries.length === 0) {
 		throw new Error(`${MAPPING}: expected tier-N entries`);
 	}
-	return entries.map(([tier, target]) => {
+	return entries.map(([tier, value]) => {
+		const preset = value as { model?: unknown; thinking?: unknown } | null;
 		// The provider ends at the first slash; model IDs may contain slashes.
 		const match =
-			typeof target === "string" ? /^([^/\s]+)\/(\S+)$/.exec(target) : null;
-		if (!/^tier-\d+$/.test(tier) || !match) {
+			typeof preset?.model === "string"
+				? /^([^/\s]+)\/(\S+)$/.exec(preset.model)
+				: null;
+		const thinking = THINKING_LEVELS.find((level) => level === preset?.thinking);
+		if (!/^tier-\d+$/.test(tier) || !match || !thinking) {
 			throw new Error(
-				`${MAPPING}: ${tier} must map to "provider/model", ` +
-					`got ${JSON.stringify(target)}`,
+				`${MAPPING}: ${tier} must map to {"model": "provider/model", ` +
+					`"thinking": ${THINKING_LEVELS.join("|")}}, ` +
+					`got ${JSON.stringify(value)}`,
 			);
 		}
-		return { tier, provider: match[1], id: match[2] };
+		return { tier, provider: match[1], id: match[2], thinking };
 	});
 }
 
@@ -58,13 +64,13 @@ export default function modelTiers(pi: ExtensionAPI) {
 	pi.on("session_start", (_event, ctx) => {
 		registry = ctx.modelRegistry;
 	});
-	for (const { tier, provider, id } of readMapping()) {
+	for (const { tier, provider, id, thinking } of readMapping()) {
 		pi.registerVirtualModel({
 			provider: "tiers",
 			id: tier,
-			name: `Tier ${tier.slice("tier-".length)}`,
-			thinkingLevels: THINKING_LEVELS,
-			route(request, ctx) {
+			name: `Tier ${tier.slice("tier-".length)} (${id} / ${thinking})`,
+			thinkingLevels: [thinking],
+			route(_request, ctx) {
 				// Exact lookup; Pi rejects virtual or credential-less targets.
 				const model = (registry ?? ctx.modelRegistry).find(provider, id);
 				if (!model) {
@@ -73,7 +79,7 @@ export default function modelTiers(pi: ExtensionAPI) {
 							"which is not in the Pi model catalog",
 					);
 				}
-				return { model, thinkingLevel: request.thinkingLevel };
+				return { model, thinkingLevel: thinking };
 			},
 		});
 	}

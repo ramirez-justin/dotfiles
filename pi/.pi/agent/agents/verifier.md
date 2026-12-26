@@ -1,9 +1,8 @@
 ---
 description: Evidence-focused validation agent.
-display_name: Verifier (Tier 3)
+display_name: Verifier
 tools: read, grep, find, bash
 model: tiers/tier-3
-thinking: max
 max_turns: 16
 prompt_mode: replace
 skills: false

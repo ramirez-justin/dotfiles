@@ -24,6 +24,22 @@ def parse_frontmatter(path: Path) -> dict[str, str]:
     return result
 
 
+def normalized(text: str) -> str:
+    return " ".join(text.split())
+
+
+REMOVED_SUPERPOWERS_SKILLS = (
+    "brainstorming",
+    "systematic-debugging",
+    "test-driven-development",
+    "verification-before-completion",
+    "finishing-a-development-branch",
+    "receiving-code-review",
+    "requesting-code-review",
+    "using-git-worktrees",
+)
+
+
 def package_source(entry: object) -> str:
     if isinstance(entry, str):
         return entry
@@ -51,17 +67,91 @@ class AgentWorkflowContract(unittest.TestCase):
             context_mode, {"source": "npm:context-mode", "skills": ["!skills/UPSTREAM-CREDITS.md"]}
         )
 
-        superpowers = next(
-            entry
-            for entry in packages
-            if isinstance(entry, dict)
-            and package_source(entry).startswith(
-                "git:https://github.com/obra/superpowers.git"
-            )
+        # Local prompts and skills replace the Superpowers package in Pi.
+        self.assertFalse(
+            any("obra/superpowers" in source for source in sources), sources
         )
-        selected = superpowers["skills"]
-        self.assertFalse(any("writing-plans" in item for item in selected))
-        self.assertFalse(any("executing-plans" in item for item in selected))
+        self.assertEqual(
+            settings["notices"],
+            {
+                "cacheMisses": True,
+                "cacheWarming": True,
+                "compactionCosts": True,
+                "reasoningDrops": True,
+            },
+        )
+
+    def test_workflows_do_not_depend_on_superpowers(self) -> None:
+        paths = [
+            *sorted((AGENT_ROOT / "prompts").glob("*.md")),
+            AGENT_ROOT / "skills/writing-plans/SKILL.md",
+            AGENT_ROOT / "skills/executing-plans/SKILL.md",
+            AGENT_ROOT / "AGENTS.md",
+        ]
+        for path in paths:
+            text = path.read_text()
+            self.assertNotIn("Superpowers", text, path.name)
+            for skill in REMOVED_SUPERPOWERS_SKILLS:
+                self.assertNotIn(f"`{skill}`", text, f"{path.name}: {skill}")
+
+        # Inline practices keep their evidence and approval gates.
+        prompts = AGENT_ROOT / "prompts"
+        self.assertIn("fails for the expected reason", (prompts / "tdd.md").read_text())
+        self.assertIn("root cause", (prompts / "debug.md").read_text())
+        self.assertIn("approval", (prompts / "brainstorm.md").read_text())
+        finish = normalized((prompts / "finish.md").read_text())
+        for phrase in ("run fresh", "verifier", "defer", "without approval"):
+            self.assertIn(phrase, finish)
+        self.assertNotIn("Linear", finish)
+        review = (prompts / "code-review.md").read_text()
+        self.assertIn("This prompt owns dispatch", review)
+        self.assertNotIn("general-purpose", review)
+        executing = (AGENT_ROOT / "skills/executing-plans/SKILL.md").read_text()
+        for phrase in ("red/green", "root cause", "isolated git worktree", "fresh evidence"):
+            self.assertIn(phrase, executing)
+        self.assertIn(
+            "red/green loop", (AGENT_ROOT / "skills/writing-plans/SKILL.md").read_text()
+        )
+        instructions = normalized((AGENT_ROOT / "AGENTS.md").read_text())
+        self.assertIn(
+            "Prefer the simplest tool that produces reliable evidence.", instructions
+        )
+
+    def test_writing_plans_owns_architecture_gate(self) -> None:
+        skill = (AGENT_ROOT / "skills/writing-plans/SKILL.md").read_text()
+        gather = skill.index("## Gather Context")
+        gate = skill.index("### Architecture Planning Gate")
+        self.assertLess(gather, gate)
+        self.assertLess(gate, skill.index("## Write the Plan"))
+        flat = normalized(skill)
+        for phrase in (
+            "one impact signal plus two structural signals, or at least three"
+            " structural signals:",
+            "Impact: production, data, security, compliance, significant cost,"
+            " public contract, hard-to-reverse change, or difficult rollback.",
+            "Structural: three or more systems/contracts; migration, backfill,"
+            " compatibility, cutover, or rollback; conflicting requirements or"
+            " multiple viable architectures; evidence spanning source, history,"
+            " current docs, and ownership boundaries.",
+            "Gather missing evidence once with `Explore` or `researcher`",
+            "or ask multiple agents to recreate the same plan.",
+            "gate below",
+        ):
+            self.assertIn(phrase, flat)
+        self.assertNotIn("gate in `AGENTS.md`", flat)
+
+        instructions = normalized((AGENT_ROOT / "AGENTS.md").read_text())
+        self.assertIn(
+            "Follow the architecture-planning gate in the local `writing-plans`"
+            " skill; it owns escalation thresholds and evidence handoff.",
+            instructions,
+        )
+        self.assertNotIn("Architecture Planning Gate", instructions)
+        self.assertNotIn("impact signal", instructions)
+
+        prompt = normalized((AGENT_ROOT / "prompts/write-plan.md").read_text())
+        self.assertIn("escalation gate in the `writing-plans` skill", prompt)
+        self.assertNotIn("AGENTS.md", prompt)
 
     def test_subagent_defaults_fail_closed(self) -> None:
         config = json.loads((AGENT_ROOT / "subagents.json").read_text())
@@ -81,80 +171,35 @@ class AgentWorkflowContract(unittest.TestCase):
         )
 
     def test_agent_role_contracts(self) -> None:
+        read_only = {"read", "grep", "find", "bash"}
+        writer = read_only | {"edit", "write"}
         expected = {
-            "AdvancedPlan.md": (
-                "tiers/tier-1",
-                "max",
-                {"read", "grep", "find", "bash"},
-                True,
-            ),
-            "Explore.md": (
-                "tiers/tier-4",
-                "max",
-                {"read", "grep", "find", "bash"},
-                False,
-            ),
-            "Plan.md": (
-                "tiers/tier-2",
-                "xhigh",
-                {"read", "grep", "find", "bash"},
-                False,
-            ),
-            "implementer.md": (
-                "tiers/tier-1",
-                "high",
-                {"read", "grep", "find", "bash", "edit", "write"},
-                False,
-            ),
-            "oracle.md": (
-                "tiers/tier-1",
-                "max",
-                {"read", "grep", "find", "bash"},
-                False,
-            ),
-            "researcher.md": (
-                "tiers/tier-3",
-                "high",
-                {"read", "grep", "find", "bash"},
-                False,
-            ),
-            "reviewer.md": (
-                "tiers/tier-3",
-                "max",
-                {"read", "grep", "find", "bash"},
-                False,
-            ),
-            "simplifier.md": (
-                "tiers/tier-3",
-                "max",
-                {"read", "grep", "find"},
-                True,
-            ),
-            "verifier.md": (
-                "tiers/tier-3",
-                "max",
-                {"read", "grep", "find", "bash"},
-                False,
-            ),
-            "worker.md": (
-                "tiers/tier-2",
-                "high",
-                {"read", "grep", "find", "bash", "edit", "write"},
-                False,
-            ),
+            "AdvancedPlan.md": ("tiers/tier-1", read_only, True),
+            "oracle.md": ("tiers/tier-1", read_only, False),
+            "Plan.md": ("tiers/tier-2", read_only, False),
+            "implementer.md": ("tiers/tier-2", writer, False),
+            "worker.md": ("tiers/tier-2", writer, False),
+            "researcher.md": ("tiers/tier-3", read_only, False),
+            "reviewer.md": ("tiers/tier-3", read_only, False),
+            "simplifier.md": ("tiers/tier-3", {"read", "grep", "find"}, True),
+            "verifier.md": ("tiers/tier-3", read_only, False),
+            "Explore.md": ("tiers/tier-4", read_only, False),
         }
 
         agent_dir = AGENT_ROOT / "agents"
         self.assertEqual({path.name for path in agent_dir.glob("*.md")}, set(expected))
-        for name, (model, thinking, tools, isolated) in expected.items():
+        for name, (model, tools, isolated) in expected.items():
             frontmatter = parse_frontmatter(agent_dir / name)
             self.assertEqual(frontmatter.get("model"), model, name)
-            self.assertEqual(frontmatter.get("thinking"), thinking, name)
+            # Presets own effort; agents only select their alias.
+            self.assertNotIn("thinking", frontmatter, name)
+            self.assertNotIn("Tier", frontmatter.get("display_name", ""), name)
+            self.assertNotIn("Tier", frontmatter.get("description", ""), name)
             self.assertEqual(set(frontmatter.get("tools", "").split(", ")), tools, name)
             self.assertEqual(frontmatter.get("isolated") == "true", isolated, name)
 
         oracle = parse_frontmatter(agent_dir / "oracle.md")
-        self.assertEqual(oracle.get("display_name"), "Oracle (Tier 1)")
+        self.assertEqual(oracle.get("display_name"), "Oracle")
         advanced = parse_frontmatter(agent_dir / "AdvancedPlan.md")
         self.assertEqual(advanced.get("name"), "AdvancedPlan")
 
@@ -279,36 +324,38 @@ class AgentWorkflowContract(unittest.TestCase):
         settings = json.loads((AGENT_ROOT / "settings.json").read_text())
         self.assertIn(settings["defaultModel"], litellm_ids)
 
-        # Agents select tier aliases; each alias maps to a LiteLLM catalog model.
+        # Each preset fixes a LiteLLM catalog model and its effort.
         mapping = json.loads((AGENT_ROOT / "extensions/model-tiers.json").read_text())
         self.assertEqual(
             mapping,
             {
-                "tier-1": "litellm/anthropic/claude-opus-5-5",
-                "tier-2": "litellm/openai/gpt-6.1-sol",
-                "tier-3": "litellm/anthropic/claude-sonnet-5-5",
-                "tier-4": "litellm/openai/gpt-6-luna",
+                "tier-1": {"model": "litellm/anthropic/claude-opus-5-5", "thinking": "xhigh"},
+                "tier-2": {"model": "litellm/anthropic/claude-sonnet-5-5", "thinking": "xhigh"},
+                "tier-3": {"model": "litellm/openai/gpt-6.1-sol", "thinking": "max"},
+                "tier-4": {"model": "litellm/openai/gpt-6.1-sol", "thinking": "low"},
+                "tier-5": {"model": "litellm/openai/gpt-6-luna", "thinking": "max"},
             },
         )
         models = {model["id"]: model for model in provider["models"]}
-        for target in mapping.values():
-            provider_id, _, model_id = target.partition("/")
-            self.assertEqual(provider_id, "litellm", target)
-            self.assertIn(model_id, litellm_ids, target)
+        for tier, preset in mapping.items():
+            provider_id, _, model_id = preset["model"].partition("/")
+            self.assertEqual(provider_id, "litellm", tier)
+            self.assertIn(model_id, litellm_ids, tier)
+            # The catalog must permit the preset effort rather than clamp it.
+            model = models[model_id]
+            self.assertIs(model.get("reasoning"), True, tier)
+            self.assertTrue(
+                model.get("thinkingLevelMap", {}).get(preset["thinking"]), tier
+            )
 
-        # Each agent's thinking level must survive Pi's clamp to the physical model.
+        # Every agent selects a defined preset; tier-5 stays selectable only.
+        assigned = set()
         for path in sorted((AGENT_ROOT / "agents").glob("*.md")):
-            frontmatter = parse_frontmatter(path)
-            alias, _, tier = frontmatter["model"].partition("/")
+            alias, _, tier = parse_frontmatter(path)["model"].partition("/")
             self.assertEqual(alias, "tiers", path.name)
-            model = models[mapping[tier].partition("/")[2]]
-            self.assertIs(model.get("reasoning"), True, path.name)
-            thinking = frontmatter["thinking"]
-            levels = model.get("thinkingLevelMap", {})
-            if thinking in {"xhigh", "max"}:
-                self.assertTrue(levels.get(thinking), path.name)
-            else:
-                self.assertIsNotNone(levels.get(thinking, thinking), path.name)
+            self.assertIn(tier, mapping, path.name)
+            assigned.add(tier)
+        self.assertEqual(set(mapping) - assigned, {"tier-5"})
 
         # LiteLLM rejects the inline per-message effort this flag emits.
         for model in provider["models"]:

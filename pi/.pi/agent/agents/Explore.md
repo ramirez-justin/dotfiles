@@ -1,9 +1,8 @@
 ---
 description: Fast read-only codebase reconnaissance.
-display_name: Explore (Tier 4)
+display_name: Explore
 tools: read, grep, find, bash
 model: tiers/tier-4
-thinking: max
 max_turns: 12
 prompt_mode: replace
 skills: false

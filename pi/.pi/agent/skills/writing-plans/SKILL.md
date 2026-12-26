@@ -8,7 +8,6 @@ description: >-
 # Writing Plans
 
 Announce that you are using the local writing-plans skill.
-Use selected Superpowers engineering practices, not its execution handoff.
 Do not use this workflow for a trivial edit or to invent an unapproved design.
 
 ## Gather Context
@@ -16,10 +15,28 @@ Do not use this workflow for a trivial edit or to invent an unapproved design.
 - Read repository instructions, the design, and relevant source and tests.
 - Resolve material ambiguity before planning. Keep scope minimal; do not add
   speculative features or unrelated restructuring.
-- Follow the planning escalation gate in `AGENTS.md`. Use `Explore` for broad,
+- Follow the architecture planning gate below. Use `Explore` for broad,
   unfamiliar code; use `AdvancedPlan` only when the gate qualifies, with a
   curated evidence brief. Use `Plan` for useful file-level expansion, not to
   recreate an architecture or duplicate an earlier planning pass.
+
+### Architecture Planning Gate
+
+Automatically use `AdvancedPlan` when there is one impact signal plus two
+structural signals, or at least three structural signals:
+
+- Impact: production, data, security, compliance, significant cost, public
+  contract, hard-to-reverse change, or difficult rollback.
+- Structural: three or more systems/contracts; migration, backfill,
+  compatibility, cutover, or rollback; conflicting requirements or multiple
+  viable architectures; evidence spanning source, history, current docs, and
+  ownership boundaries.
+
+Gather missing evidence once with `Explore` or `researcher`, then give
+`AdvancedPlan` a curated brief with the qualifying signals. Use `Plan`
+afterward only for useful file-level expansion; skip it when architecture and
+sequencing are inseparable. Do not escalate for file count, prompt length, or
+thoroughness alone, or ask multiple agents to recreate the same plan.
 
 ## Write the Plan
 
@@ -40,8 +57,8 @@ Break work into independently testable deliverables with checkbox steps:
   behavior. Do not leave placeholders, undefined symbols, vague validation,
   or instructions to copy unspecified details from another task.
 - Use small actions: write the failing test, confirm its intended failure,
-  implement the minimum change, and rerun the test. Use the
-  `test-driven-development` skill for feature and bug-fix work.
+  implement the minimum change, and rerun the test. Use this red/green loop
+  for feature and bug-fix work.
 - Detail only the active milestone with executable steps; keep later
   milestones roadmap-sized (goal, safeguards, seed behaviors, verification
   scope). Resolve important API uncertainties before review so simplicity
@@ -74,8 +91,8 @@ content change.
 ## Approval and Automatic Handoff
 
 Summarize the plan in chat so the user need not review a file separately.
-This local handoff replaces upstream execution-method menus and file-only
-review gates, including those in `brainstorming`.
+This local handoff replaces execution-method menus and file-only review
+gates.
 Ask for plan approval only if approval is not already established. Approval
 must cover the work being planned; do not treat new scope as pre-approved.
 

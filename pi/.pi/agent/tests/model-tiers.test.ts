@@ -229,10 +229,10 @@ afterAll(() => {
 describe("model tier aliases", () => {
 	test("ships the LiteLLM preset for every tier", async () => {
 		expect(await Bun.file(MAPPING).json()).toEqual({
-			"tier-1": preset("litellm/anthropic/claude-opus-5-5", "xhigh"),
-			"tier-2": preset("litellm/anthropic/claude-sonnet-5-5", "xhigh"),
-			"tier-3": preset("litellm/openai/gpt-6.1-sol", "max"),
-			"tier-4": preset("litellm/openai/gpt-6.1-sol", "low"),
+			"tier-1": preset("litellm/anthropic/claude-opus-5-6", "xhigh"),
+			"tier-2": preset("litellm/anthropic/claude-sonnet-5-6", "xhigh"),
+			"tier-3": preset("litellm/openai/gpt-6.2-sol", "max"),
+			"tier-4": preset("litellm/openai/gpt-6.2-sol", "low"),
 			"tier-5": preset("litellm/openai/gpt-6-luna", "max"),
 		});
 	});

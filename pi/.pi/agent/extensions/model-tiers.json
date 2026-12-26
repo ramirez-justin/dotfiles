@@ -1,7 +1,13 @@
 {
-  "tier-1": { "model": "litellm/anthropic/claude-opus-5-5", "thinking": "xhigh" },
-  "tier-2": { "model": "litellm/anthropic/claude-sonnet-5-5", "thinking": "xhigh" },
-  "tier-3": { "model": "litellm/openai/gpt-6.1-sol", "thinking": "max" },
-  "tier-4": { "model": "litellm/openai/gpt-6.1-sol", "thinking": "low" },
+  "tier-1": {
+    "model": "litellm/anthropic/claude-opus-5-6",
+    "thinking": "xhigh"
+  },
+  "tier-2": {
+    "model": "litellm/anthropic/claude-sonnet-5-6",
+    "thinking": "xhigh"
+  },
+  "tier-3": { "model": "litellm/openai/gpt-6.2-sol", "thinking": "max" },
+  "tier-4": { "model": "litellm/openai/gpt-6.2-sol", "thinking": "low" },
   "tier-5": { "model": "litellm/openai/gpt-6-luna", "thinking": "max" }
 }

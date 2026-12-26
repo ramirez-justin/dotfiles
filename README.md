@@ -166,10 +166,10 @@ replaces the caller's. All presets also appear in the model picker:
 
 | Tier | Model | Effort | Agents |
 |---|---|---|---|
-| 1 | `litellm/anthropic/claude-opus-5-5` | xhigh | AdvancedPlan, oracle |
-| 2 | `litellm/anthropic/claude-sonnet-5-5` | xhigh | Plan, implementer, worker |
-| 3 | `litellm/openai/gpt-6.1-sol` | max | researcher, reviewer, simplifier, verifier |
-| 4 | `litellm/openai/gpt-6.1-sol` | low | Explore |
+| 1 | `litellm/anthropic/claude-opus-5-6` | xhigh | AdvancedPlan, oracle |
+| 2 | `litellm/anthropic/claude-sonnet-5-6` | xhigh | Plan, implementer, worker |
+| 3 | `litellm/openai/gpt-6.2-sol` | max | researcher, reviewer, simplifier, verifier |
+| 4 | `litellm/openai/gpt-6.2-sol` | low | Explore |
 | 5 | `litellm/openai/gpt-6-luna` | max | selectable, no assigned role |
 
 - To change a preset's model or effort, edit the mapping file, update this table
@@ -182,8 +182,8 @@ replaces the caller's. All presets also appear in the model picker:
   missing/malformed mapping prevents loading, pi-subagents may silently fall
   back to the parent model. Resolve extension-load diagnostics and validate
   the tier configuration before spawning agents.
-- Startup defaults in `settings.json` are unchanged; the parent still starts on
-  `litellm/openai/gpt-6.1-sol`.
+- Startup defaults in `settings.json` select `litellm/openai/gpt-6.2-sol`
+  with `high` thinking. The tracked model catalog enables reasoning for it.
 - Pi clamps a preset's effort to the physical model. The tracked catalog
   supports every current preset effort; `test_agent_workflow.py` checks this.
 - `mise run check-agent-tiers` verifies the matrix offline.

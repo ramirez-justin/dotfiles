@@ -52,7 +52,8 @@ class AgentWorkflowContract(unittest.TestCase):
     def test_package_selection(self) -> None:
         settings = json.loads((AGENT_ROOT / "settings.json").read_text())
         self.assertEqual(settings["defaultProvider"], "litellm")
-        self.assertEqual(settings["defaultModel"], "openai/gpt-6.1-sol")
+        self.assertEqual(settings["defaultModel"], "openai/gpt-6.2-sol")
+        self.assertEqual(settings["defaultThinkingLevel"], "high")
         packages = settings["packages"]
         sources = {package_source(entry) for entry in packages}
         self.assertIn("npm:@tintinweb/pi-subagents", sources)
@@ -335,28 +336,33 @@ class AgentWorkflowContract(unittest.TestCase):
         provider = models_json["providers"]["litellm"]
         # Auth commands belong to local auth.json so Pi can cache per process.
         self.assertNotIn("apiKey", list(provider))
-        litellm_ids = {model["id"] for model in provider["models"]}
+        models = {model["id"]: model for model in provider["models"]}
 
         settings = json.loads((AGENT_ROOT / "settings.json").read_text())
-        self.assertIn(settings["defaultModel"], litellm_ids)
+        self.assertIn(settings["defaultModel"], models)
+        default_model = models[settings["defaultModel"]]
+        self.assertIs(default_model.get("reasoning"), True)
+        self.assertEqual(
+            default_model.get("thinkingLevelMap", {}).get(settings["defaultThinkingLevel"]),
+            settings["defaultThinkingLevel"],
+        )
 
         # Each preset fixes a LiteLLM catalog model and its effort.
         mapping = json.loads((AGENT_ROOT / "extensions/model-tiers.json").read_text())
         self.assertEqual(
             mapping,
             {
-                "tier-1": {"model": "litellm/anthropic/claude-opus-5-5", "thinking": "xhigh"},
-                "tier-2": {"model": "litellm/anthropic/claude-sonnet-5-5", "thinking": "xhigh"},
-                "tier-3": {"model": "litellm/openai/gpt-6.1-sol", "thinking": "max"},
-                "tier-4": {"model": "litellm/openai/gpt-6.1-sol", "thinking": "low"},
+                "tier-1": {"model": "litellm/anthropic/claude-opus-5-6", "thinking": "xhigh"},
+                "tier-2": {"model": "litellm/anthropic/claude-sonnet-5-6", "thinking": "xhigh"},
+                "tier-3": {"model": "litellm/openai/gpt-6.2-sol", "thinking": "max"},
+                "tier-4": {"model": "litellm/openai/gpt-6.2-sol", "thinking": "low"},
                 "tier-5": {"model": "litellm/openai/gpt-6-luna", "thinking": "max"},
             },
         )
-        models = {model["id"]: model for model in provider["models"]}
         for tier, preset in mapping.items():
             provider_id, _, model_id = preset["model"].partition("/")
             self.assertEqual(provider_id, "litellm", tier)
-            self.assertIn(model_id, litellm_ids, tier)
+            self.assertIn(model_id, models, tier)
             # The catalog must permit the preset effort rather than clamp it.
             model = models[model_id]
             self.assertIs(model.get("reasoning"), True, tier)

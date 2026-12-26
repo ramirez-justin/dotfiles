@@ -153,6 +153,22 @@ class AgentWorkflowContract(unittest.TestCase):
         self.assertIn("escalation gate in the `writing-plans` skill", prompt)
         self.assertNotIn("AGENTS.md", prompt)
 
+    def test_notices_and_core_go_task_formula(self) -> None:
+        settings = json.loads((AGENT_ROOT / "settings.json").read_text())
+        self.assertEqual(
+            settings["notices"],
+            {
+                "cacheMisses": True,
+                "cacheWarming": True,
+                "compactionCosts": True,
+                "reasoningDrops": True,
+            },
+        )
+        brewfile = (REPO_ROOT / "Brewfile").read_text().splitlines()
+        self.assertEqual(brewfile.count('brew "go-task"'), 1)
+        self.assertNotIn('tap "go-task/tap"', brewfile)
+        self.assertNotIn('brew "go-task/tap/go-task"', brewfile)
+
     def test_subagent_defaults_fail_closed(self) -> None:
         config = json.loads((AGENT_ROOT / "subagents.json").read_text())
         self.assertEqual(

@@ -18,15 +18,15 @@ This file adapts Justin's Pi global instructions for Hermes. It is intentionally
 
 ## Workflow Parity with Pi
 
-Pi had explicit prompts for brainstorm, write-plan, execute-plan, debug, tdd, finish, and code-review. In Hermes, use matching skills/slash commands where available:
+The workflow, sensitive-approval, and fresh-session handoff rules live in the "Workflow parity with Pi" section of this profile's `SOUL.md`, which Hermes loads. Follow that section.
+
+Matching skills for Pi's prompts, where available:
 
 - brainstorming / design: load an appropriate planning or ideation skill.
-- writing plans: use `writing-plans` or `plan`.
-- executing plans: use `subagent-driven-development` when parallel agents are useful.
+- writing plans: use `plan`.
 - debugging: use `systematic-debugging`.
 - TDD: use `test-driven-development`.
-- finish/verification: verify with real commands and tool output before saying done.
-- code review: use `github-code-review` or `requesting-code-review` depending on context.
+- code review: use `github-code-review` for GitHub pull requests.
 
 ## Tool Preferences
 

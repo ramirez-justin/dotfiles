@@ -1,5 +1,5 @@
 model:
-  default: gpt-6.1-sol
+  default: gpt-6.2-sol
   provider: openai-codex
   base_url: https://chatgpt.com/backend-api/codex
 fallback_providers: []
@@ -21,7 +21,7 @@ agent:
   gateway_auto_continue_freshness: 3600
   image_input_mode: auto
   disabled_toolsets: []
-  reasoning_effort: medium
+  reasoning_effort: high
   system_prompt: '# SOFIA boot context requirement
 
 

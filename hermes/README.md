@@ -4,10 +4,10 @@ This dotfiles topic creates an isolated Hermes profile named `sofia` that mirror
 
 ## What this profile provides
 
-- GPT-5.5 via `openai-codex`.
-- Medium reasoning effort (`agent.reasoning_effort: medium`, `delegation.reasoning_effort: medium`).
+- GPT-6.2 Sol (`gpt-6.2-sol`) via `openai-codex`.
+- High primary reasoning effort (`agent.reasoning_effort: high`); delegation stays medium (`delegation.reasoning_effort: medium`).
 - Rose Pine theme/skin, matching Pi's `theme: rose-pine`.
-- Pi-style global workflow instructions via `SOUL.md` and `AGENTS.md`.
+- Pi-style workflow rules in the profile `SOUL.md`, loaded from the profile home; `AGENTS.md` is project context loaded from the working directory and its parents up to the git root.
 - SOFIA Cloud MCP server configured without committed secrets.
 - Context7 MCP configured as a lazy server.
 - Hermes local memory disabled/minimized so durable memory flows through SOFIA Cloud.
@@ -158,10 +158,12 @@ Then start a session and verify:
 Pi setting | Hermes equivalent
 --- | ---
 `defaultProvider: litellm` | `model.provider: openai-codex`
-`defaultModel: openai/gpt-6.1-sol` | `model.default: gpt-6.1-sol`
-`defaultThinkingLevel: medium` | `agent.reasoning_effort: medium`
+`defaultModel: openai/gpt-6.2-sol` | `model.default: gpt-6.2-sol`
+`defaultThinkingLevel: high` | `agent.reasoning_effort: high`
 `theme: rose-pine` | `display.skin: rose-pine` + `skins/rose-pine.yaml`
 `pi-mcp-adapter` | Hermes native `mcp_servers`
 `pi-powerline-footer` | `display.runtime_footer.enabled: true`
 SOFIA skills/hooks | SOFIA MCP tools + profile scripts
 local Pi memory behavior | Hermes memory disabled; SOFIA Cloud canonical
+
+The primary model and effort are shared profile settings, so they may also apply to Telegram sessions. Telegram tools are unchanged, and no gateway restart is part of this change.

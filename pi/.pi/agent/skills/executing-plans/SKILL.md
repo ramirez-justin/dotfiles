@@ -140,8 +140,9 @@ or workspaces. The parent owns cleanup under existing authorization rules.
 Send justified corrections back to the single writer and reverify the final
 state.
 
-Verify with fresh evidence. Report exact checks, their outcomes,
-and any remaining limitations; never claim success from stale or absent tests.
+Verify with fresh evidence. In the completion report, state what changed and
+why, the evidence (exact checks and their outcomes), blockers and remaining
+limitations, and next steps; never claim success from stale or absent tests.
 Remove task-specific plans/specs before finalizing unless explicitly retained.
 Check both the worktree and final diff for those artifacts. Do not remove
 unrelated documentation. Commit, PR, merge, and external actions still require

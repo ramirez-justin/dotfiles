@@ -77,7 +77,8 @@ required validation, tests, or smoke checks.
 - For external mutations, preview the exact change and obtain approval before
   writing. Verify target identifiers with read-only calls first. Prefer dry
   runs/plans for Terraform/Terragrunt/dbt and other infrastructure or data
-  changes.
+  changes. The sole exception is the direct SOFIA capture rule under
+  `SOFIA — Proactive Capture`.
 - Keep Notion, SOFIA durable-memory, production, cloud, and other external
   mutations in the parent session by default. MCP does not bypass approval
   rules.
@@ -197,8 +198,8 @@ quoting. Verify formatting after creation or edit.
 
 When the SOFIA second-brain context block is present in the system prompt
 (look for "SOFIA — your second brain context"), stay actively alert for
-memory-worthy moments and capture them with the `sofia-capture` workflow.
-Don't wait to be asked.
+memory-worthy moments and propose capturing them with the `sofia-capture`
+workflow. Don't wait to be asked.
 
 **What to capture** (the bar: still useful in 3+ weeks):
 
@@ -235,32 +236,19 @@ Don't wait to be asked.
 - One-off transient tasks unless Justin asks to remember them.
 - Sensitive data (secrets, credentials, PII) — see SOUL hard rules.
 
-**How to call it:**
+**Routing:**
 
-- Load/use `/skill:sofia-capture` for user-facing or inferred capture, including
-  "all done" / wrap-up flows.
-- Use `/skill:sofia-journal` only as the low-level append primitive when an exact/simple
-  journal write is needed.
-- Default `--type note`. Use `--type decision` for explicit choices, `--type todo`
-  only when Justin names a follow-up.
-- Pass `--context personal` or `--context work` when the active context is unambiguous
-  and differs from the auto-detected default.
-- Body should be terse — a paragraph or a few bullets, not a transcript replay.
-  Lead with the _what_, then a brief _why_. SOFIA Cloud handles candidate extraction,
-  routing, reconciliation, promotion, and review-state tracking.
+- Use `/skill:sofia-capture` for every SOFIA Cloud capture, from exact
+  "remember this" text to "all done" / wrap-up flows, and for pending memory
+  review. Capture is not automatic; initiate it.
+- Captures and review decisions are external writes: preview them and get
+  explicit approval first. Follow `/skill:sofia-capture` for approval; only its
+  direct-capture path can skip a second confirmation, when Justin explicitly
+  asks to save wording he supplies, unchanged, to an unambiguous SOFIA
+  destination and the skill's safeguards are met.
+- Check pending review at natural points: wrap-up, after a run of captures, or
+  when Justin asks.
 
-**Review and reconciliation awareness:**
-
-- `capture_event` is not automatic background magic; the agent initiates capture
-  when it identifies a durable moment or Justin asks to remember something.
-- A reconciliation is initiated by SOFIA Cloud during `capture_event` after a
-  candidate memory is extracted, when cloud reconciliation is enabled.
-- Pending memory review is initiated by calling `review_candidates`; check it at
-  natural review points such as wrap-up, after a run of captures, or when Justin
-  asks to review memory.
-- If pending candidates include reconciliation metadata, summarize the proposed
-  action and ask Justin to approve, reject, or archive.
-
-**Cadence:** at most one journal entry per discrete moment. Don't journal the
-same decision twice in a session. If a moment feels borderline, skip it —
-under-journaling is cheaper than noise.
+**Cadence:** at most one capture per discrete moment. Don't capture the same
+decision twice in a session. If a moment feels borderline, skip it —
+under-capturing is cheaper than noise.

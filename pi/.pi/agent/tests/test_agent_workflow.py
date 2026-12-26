@@ -390,7 +390,6 @@ class AgentWorkflowContract(unittest.TestCase):
             "writing-plans",
             "executing-plans",
             "ponytail-review",
-            "orchestration",
             "skill-creation",
             "ai-docs-maintenance",
             "self-assess",
@@ -400,6 +399,11 @@ class AgentWorkflowContract(unittest.TestCase):
             frontmatter = parse_frontmatter(path)
             self.assertEqual(frontmatter.get("name"), name)
             self.assertTrue(frontmatter.get("description"))
+
+    def test_vault_only_skills_require_explicit_invocation(self) -> None:
+        for name in ("sofia-init", "sofia-link", "sofia-plan"):
+            frontmatter = parse_frontmatter(AGENT_ROOT / "skills" / name / "SKILL.md")
+            self.assertEqual(frontmatter.get("disable-model-invocation"), "true", name)
 
     def test_self_assess_is_explicit_independent_and_read_only(self) -> None:
         path = AGENT_ROOT / "skills/self-assess/SKILL.md"
@@ -441,10 +445,12 @@ class AgentWorkflowContract(unittest.TestCase):
         ):
             self.assertIn(phrase, docs)
 
-        orchestration = read("orchestration")
-        for phrase in ("blockedBy", "one worktree writer", "project-scoped"):
-            self.assertIn(phrase, orchestration)
-        self.assertNotIn("Babysitter", orchestration)
+        executing = read("executing-plans")
+        for phrase in ("tasks and dependencies", "Route Exactly One Writer"):
+            self.assertIn(phrase, executing)
+        self.assertNotIn("Babysitter", executing)
+        instructions = normalized((AGENT_ROOT / "AGENTS.md").read_text())
+        self.assertIn("project-scoped", instructions)
 
         pr_review = read("reviewing-prs-with-verification")
         self.assertIn(" ## Learn from review outcomes ", pr_review)

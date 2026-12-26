@@ -1,64 +1,44 @@
 ---
 name: sofia-status
-description: One-page situational digest of the SOFIA brain. Reads SOUL.md, USER.md, shared memory, the active context router, recent daily logs, and active plans. Outputs a compact summary. Use at start of day, when returning to a project after a break, or when the user asks "where am I?".
+description: >-
+  One-page situational digest from SOFIA Cloud boot context, covering active
+  handoffs, todos, and relevant memory. Use at start of day, when returning to a
+  project after a break, or when the user asks "where am I?".
 ---
 
-You are producing the SOFIA status digest.
+# SOFIA Status
 
-SOFIA memory architecture:
+Summarize what SOFIA Cloud holds for the current situation.
 
-- `shared.md` is always-loaded cross-context operating memory.
-- `<context>.md` is a compact boot router with `Active Now`, stable summary, and topic links.
-- `topics/*.md` files hold detailed durable memory and should be loaded only when relevant.
-
-**Inputs:**
-- Optional flags: `--context personal|work` (default: detected)
-- Optional `--topic <slug>` or explicit user topic/request, e.g. "status on real estate" or "where am I with Telophase?"
+**Inputs:** optional `--context personal|work` (default: the active boot
+context; ask if ambiguous) and an optional topic to focus on.
 
 **Steps:**
 
-1. Resolve context.
-2. Read these files (best effort — silently skip what's missing):
-   - `$SOFIA_VAULT/_agent/SOUL.md`
-   - `$SOFIA_VAULT/_agent/USER.md`
-   - `$SOFIA_VAULT/_agent/memory/shared.md`
-   - `$SOFIA_VAULT/_agent/memory/<context>.md`
-   - Last 7 days of `$SOFIA_VAULT/_agent/daily/<context>/*.md`
-   - All `$SOFIA_VAULT/_agent/plans/<context>/*.md` files
-3. Topic loading:
-   - Do **not** load all topic files by default.
-   - If the user asks about a specific topic, or the context router's `Active Now` clearly points to a small number of relevant topic files, read only those topic files.
-   - Prefer linked topic paths in `<context>.md` over guessing.
-4. Parse plan frontmatter for `status` and `last-touched`.
-5. Render this layout (markdown, terse — fits in <60 lines):
+1. Use the SOFIA boot context already in the system prompt when it matches the
+   requested context and is fresh enough for the question.
+2. Otherwise call `get_boot_context` on the `sofia-cloud` MCP server with an
+   explicit `context`. Do not pass `force_refresh`. The service returns a stored
+   snapshot if one exists, and otherwise compiles and stores one, so report its
+   `generated_at`.
+3. Render tersely, under 60 lines:
 
    ```markdown
    # SOFIA status — <context>, <today>
 
-   ## Active now
-   - <items from context router's Active Now, with topic links preserved>
+   Source: <active boot context | get_boot_context, generated_at>
 
-   ## Active plans
-   - [<status>] **<plan title>** — <last-touched>: <one-line summary from frontmatter `## Status` or first paragraph>
-   - ...
-
+   ## Active handoffs
+   ## Active todos
    ## Relevant memory
-   - <top shared/context/topic memory items relevant to the status request>
-   - ...
-
-   ## Recent activity
-   - <YYYY-MM-DD HH:MM>: <entry preview>
-   - ...
-
-   ## Stale plans
-   - **<plan title>** — last-touched <date>
-   - (none if all plans recent)
+   ## Gaps
    ```
 
-6. Output the rendered digest. Don't add commentary unless the user asks.
+**Rules:**
 
-**Don't:**
-- Don't promote, summarize for memory, or write any files.
-- Don't include items outside the requested context unless they come from `shared.md` or the user explicitly asks cross-context.
-- Don't load every topic file just because it exists.
-- Don't truncate so aggressively that an entry's meaning is lost.
+- Include only the requested context plus `shared` items.
+- Keep missing, truncated, or partial data visible under Gaps. Say "none" only
+  when the source says so; an absent or cut-off section is unknown.
+- If boot context is unavailable or the call fails, say so. Do not fall back to
+  local `_agent/` boot files or memory.
+- Do not initiate capture, candidate mutation, or a forced refresh.

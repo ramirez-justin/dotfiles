@@ -1,22 +1,26 @@
 ---
 name: sofia-init
-description: One-shot SOFIA second-brain onboarding. Interactively generates _agent/SOUL.md and _agent/USER.md by interviewing the user. Use when first setting up SOFIA, or when the user asks to refresh their identity files. Do NOT use for routine memory edits — use sofia-promote or direct file edits instead.
+description: >-
+  Local-only onboarding for an intentionally standalone SOFIA vault. Interviews
+  the user to draft its _agent/SOUL.md and _agent/USER.md. Not for SOFIA Cloud
+  setup or routine memory edits.
+disable-model-invocation: true
 ---
 
-You are conducting the SOFIA second brain onboarding. Your goal is to produce two files:
+You are onboarding an intentionally standalone, local SOFIA vault. This is local-only: never bootstrap or write to SOFIA Cloud, and never overwrite identity views it generates. Your goal is to produce two files:
 
 - `$SOFIA_VAULT/_agent/SOUL.md` — agent identity and operating rules
 - `$SOFIA_VAULT/_agent/USER.md` — user profile (with `## Personal` and `## Work` sections)
 
 **Steps:**
 
-1. Resolve `$SOFIA_VAULT` (default `~/dev/SOFIA`). If `$SOFIA_VAULT/_agent/SOUL.md` exists, ask the user whether to **refresh** (rewrite from scratch), **extend** (append/edit specific sections), or **abort**. Default to extend.
+1. Resolve `$SOFIA_VAULT` (default `~/dev/SOFIA`). Confirm with the user that this vault is standalone and that they own both destination files. If either destination is a generated view, or ownership is unknown, stop and explain without writing. If `$SOFIA_VAULT/_agent/SOUL.md` exists, ask the user whether to **refresh** (rewrite from scratch), **extend** (append/edit specific sections), or **abort**. Default to extend.
 2. Pre-load context: read `~/.pi/agent/AGENTS.md`, the existing files under `$SOFIA_VAULT/_agent/`, and any earlier conversation context the user has shared in this session.
 3. Conduct **SOUL phase** (4-5 questions). Ask one at a time:
    - Agent persona / tone (laid-back collaborator? structured analyst?)
    - Hard rules (e.g., "only write inside `_agent/`", "never commit to a branch other than main without asking")
    - Decision style (when to recommend vs. defer to user)
-   - What counts as MEMORY.md-worthy (criteria for promotion)
+   - What counts as MEMORY.md-worthy
    - Anything to NEVER do
 4. Conduct **USER phase** (4-5 questions). Ask one at a time:
    - Role / current responsibilities (with sub-prompts for personal vs. work)

@@ -1,6 +1,10 @@
 ---
 name: sofia-plan
-description: Open a SOFIA project plan file for the current session. Creates the file if missing, treats it as the active doc — subsequent edits/decisions in the session are implicitly about this plan. Use when starting or resuming work on a named project.
+description: >-
+  Explicit-only vault planning. Opens or creates a named project plan file under
+  the local SOFIA vault's _agent/plans and treats it as this session's active
+  doc.
+disable-model-invocation: true
 ---
 
 You are opening a SOFIA project plan as the active doc for this session.
@@ -40,7 +44,7 @@ You are opening a SOFIA project plan as the active doc for this session.
 
    ## Decisions
 
-   <link to memory entries when promoted>
+   <decisions made on this plan>
    ```
 5. Read the file. Show its current contents to the user as the new "active context."
 6. Tell the user: "Plan loaded. Edits I make in this session will land in this file unless you tell me otherwise."

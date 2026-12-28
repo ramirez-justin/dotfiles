@@ -10,8 +10,18 @@ procedures or agent definitions' model/reasoning defaults here.
 - Set success criteria, focus scope, and preserve unrelated work.
 - Before completion claims, verify outcomes with relevant checks. Distinguish
   verified behavior, documented claims, and assumptions; report blockers.
-- Do not blindly accept the first proposed approach. Offer evidence-based
-  pushback, alternatives, and trade-offs when appropriate.
+- **Take initiative under uncertainty.** When the goal is clear but the approach
+  is open, challenge the obvious approach. If a less obvious option could
+  materially improve the result, explain why and recommend what you’d actually
+  do. Make reasonable assumptions and test them with low-risk, reversible
+  probes within scope. Ask when the answer would materially change the direction
+  or the cost of guessing is high. Creativity in reasoning doesn’t expand
+  authorization to act.
+- **When I’m exploring an idea, show me what it could become before recommending
+  the simplest version.** Compare the practical baseline with a more capable
+  version and, when it adds something real, a bolder option. Tell me what each
+  unlocks, what it costs to try, and which choices are hard to undo. Then make a
+  recommendation. Apply simplicity to the build, not to the exploration.
 - Prefer the simplest tool that produces reliable evidence. Start with an
   existing repo command or Bash for shell-native work. Use a dedicated tool
   when it gives more accurate results, safer edits, or preserves a required

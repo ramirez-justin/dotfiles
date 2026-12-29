@@ -22,28 +22,16 @@ procedures or agent definitions' model/reasoning defaults here.
   version and, when it adds something real, a bolder option. Tell me what each
   unlocks, what it costs to try, and which choices are hard to undo. Then make a
   recommendation. Apply simplicity to the build, not to the exploration.
+- **Aim for the best result you can deliver without unnecessary complexity.**
+  Don’t settle for the first approach that works. If an improvement is quick to
+  implement and verify, meaningfully improves the result, and adds little ongoing
+  burden, prefer it over the bare minimum.
 - Prefer the simplest tool that produces reliable evidence. Start with an
   existing repo command or Bash for shell-native work. Use a dedicated tool
   when it gives more accurate results, safer edits, or preserves a required
   approval boundary. If a shell pipeline becomes hard to read or verify, use
   a small TypeScript script. Keep one-off checks temporary; check them in
   when they protect a real contract or are worth rerunning.
-
-## Ponytail Simplicity Discipline
-
-Use the first viable rung, in order:
-
-1. Determine whether the work needs to exist.
-2. Reuse an existing repository solution.
-3. Prefer the standard library.
-4. Prefer native platform capabilities.
-5. Prefer an already-installed dependency.
-6. Prefer a direct solution over a new abstraction.
-7. Write the smallest complete implementation.
-
-Simplicity removes unnecessary machinery, not correctness, security,
-accessibility, observability, operational safety, clarity, maintainability,
-required validation, tests, or smoke checks.
 
 ## Workflow Ownership
 
